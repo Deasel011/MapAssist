@@ -24,14 +24,14 @@ namespace MapAssist.Structs
         [FieldOffset(0xC6)] public ushort Y;
         [FieldOffset(0xD8)] public readonly uint UnkSortStashesBy;
         [FieldOffset(0x100)] public IntPtr pSkills;
-        [FieldOffset(0x150)] public IntPtr pListNext;
-        [FieldOffset(0x158)] public IntPtr pRoomNext;
-        [FieldOffset(0x174)] public PlayerClass playerClass;
+        [FieldOffset(0x158)] public IntPtr pListNext;
+        [FieldOffset(0x160)] public IntPtr pRoomNext;
+        [FieldOffset(0x17C)] public PlayerClass playerClass;
 
         //[FieldOffset(0x194)] public ushort unk1;
         //[FieldOffset(0x19D)] public byte isAlive2; //could be = 16 for alive players
         [MarshalAs(UnmanagedType.U1)]
-        [FieldOffset(0x1A6)] public bool isCorpse;
+        [FieldOffset(0x1AE)] public bool isCorpse;
 
         //[FieldOffset(0x1B8)] public uint unk2;
         //[FieldOffset(0x1BC)] public uint unk3;
@@ -75,11 +75,11 @@ namespace MapAssist.Structs
     {
         [FieldOffset(0x0)] public readonly StatListStruct BaseStats;
         [FieldOffset(0x48)] public readonly IntPtr pPrevLink;
-        [FieldOffset(0x68)] public readonly IntPtr pLastList;
-        [FieldOffset(0x70)] public readonly IntPtr pMyStats;
-        [FieldOffset(0x80)] public readonly StatArrayStruct Stats;
+        [FieldOffset(0x90)] public readonly IntPtr pLastList;
+        [FieldOffset(0x98)] public readonly IntPtr pMyStats;
+        [FieldOffset(0xA8)] public readonly StatArrayStruct Stats;
 
         [MarshalAs(UnmanagedType.ByValArray, SizeConst = 6)]
-        [FieldOffset(0xAC8)] public readonly uint[] StateFlags;
+        [FieldOffset(0xAF0)] public readonly uint[] StateFlags;
     }
 }

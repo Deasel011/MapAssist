@@ -115,6 +115,11 @@ namespace MapAssist.Types
                 var stats = new Dictionary<Stats.Stat, int>();
                 var statLayers = new Dictionary<Stats.Stat, Dictionary<ushort, int>>();
 
+                if (statArray.pFirstStat == IntPtr.Zero || statArray.Size == 0 || statArray.Size > 1024)
+                {
+                    return (stats, statLayers);
+                }
+
                 StatValue[] statValues = processContext.Read<StatValue>(statArray.pFirstStat, Convert.ToInt32(statArray.Size));
 
                 foreach (StatValue stat in statValues)
@@ -179,7 +184,7 @@ namespace MapAssist.Types
                 {
                     if (tries++ >= 10) return null; // Just to be safe
 
-                    if (StatsStruct.pPrevLink != IntPtr.Zero)
+                    if (statList.pPrevLink != IntPtr.Zero)
                     {
                         IntPtr addressToRead = statList.pPrevLink;
 

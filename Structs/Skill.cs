@@ -18,9 +18,9 @@ namespace MapAssist.Structs
     {
         [FieldOffset(0x0)] public IntPtr SkillTxt;
         [FieldOffset(0x08)] public IntPtr pNextSkill;
-        [FieldOffset(0x34)] public uint HardPoints;
-        [FieldOffset(0x3C)] public uint Quantity;
-        [FieldOffset(0x44)] public uint Charges;
+        [FieldOffset(0x38)] public uint HardPoints;
+        [FieldOffset(0x40)] public uint Quantity;
+        [FieldOffset(0x48)] public uint Charges;
     }
 
     [StructLayout(LayoutKind.Explicit)]
