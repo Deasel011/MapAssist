@@ -47,8 +47,12 @@ namespace MapAssist.Helpers
                 IntPtr currentWindowHandle = GameManager.MainWindowHandle;
 
                 MenuData menuData = processContext.Read<Structs.MenuData>(GameManager.MenuDataOffset);
-                HoverData lastHoverData = processContext.Read<Structs.HoverData>(GameManager.LastHoverDataOffset);
-                var lastNpcInteracted = (Npc)processContext.Read<ushort>(GameManager.InteractedNpcOffset);
+                HoverData lastHoverData = GameManager.LastHoverDataOffset != IntPtr.Zero
+                    ? processContext.Read<Structs.HoverData>(GameManager.LastHoverDataOffset)
+                    : default;
+                var lastNpcInteracted = GameManager.InteractedNpcOffset != IntPtr.Zero
+                    ? (Npc)processContext.Read<ushort>(GameManager.InteractedNpcOffset)
+                    : Npc.Unknown;
                 var rosterData = new Roster(GameManager.RosterDataOffset);
                 var pets = new Pets(GameManager.PetsOffset);
 
@@ -271,7 +275,8 @@ namespace MapAssist.Helpers
                         cache[item.HashString] = item;
                     }
 
-                    item.IsPlayerOwned = rosterData.List[0].UnitId != uint.MaxValue && item.ItemData.dwOwnerID == rosterData.List[0].UnitId;
+                    var hasLocalRoster = rosterData.List.Count > 0 && rosterData.List[0].UnitId != uint.MaxValue;
+                    item.IsPlayerOwned = hasLocalRoster && item.ItemData.dwOwnerID == rosterData.List[0].UnitId;
 
                     if (Items.ItemUnitIdsToSkip[_currentProcessId].Contains(item.UnitId)) continue;
 
@@ -283,7 +288,7 @@ namespace MapAssist.Helpers
 
                     if (item.UnitId == uint.MaxValue) continue;
 
-                    item.IsPlayerOwned = rosterData.List[0].UnitId != uint.MaxValue && item.ItemData.dwOwnerID == rosterData.List[0].UnitId;
+                    item.IsPlayerOwned = hasLocalRoster && item.ItemData.dwOwnerID == rosterData.List[0].UnitId;
 
                     if (item.IsInStore)
                     {
@@ -333,7 +338,7 @@ namespace MapAssist.Helpers
 
                 // Belt items
                 UnitItem belt = allItems.FirstOrDefault(x => x.IsPlayerOwned && x.ItemModeMapped == ItemModeMapped.Player && x.ItemData.BodyLoc == BodyLoc.BELT);
-                UnitItem[] beltItems = allItems.Where(x => rosterData.List[0].UnitId != uint.MaxValue && x.ItemModeMapped == ItemModeMapped.Belt).ToArray();
+                UnitItem[] beltItems = allItems.Where(x => rosterData.List.Count > 0 && rosterData.List[0].UnitId != uint.MaxValue && x.ItemModeMapped == ItemModeMapped.Belt).ToArray();
 
                 var beltSize = belt == null ? 1 :
                     new Item[] { Item.Sash, Item.LightBelt }.Contains(belt.Item) ? 2 :

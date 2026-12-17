@@ -87,17 +87,22 @@ namespace MapAssist.Types
 
         public Roster Update()
         {
+            if (_pFirst == IntPtr.Zero) return this;
+
             using (ProcessContext processContext = GameManager.GetProcessContext())
             {
                 IntPtr firstMember = processContext.Read<IntPtr>(_pFirst);
+                if (firstMember == IntPtr.Zero) return this;
+
                 RosterEntry entry = GetNewEntry(firstMember);
                 _list.Add(entry);
-                _entriesByUnitId.Add(entry.UnitId, entry);
-                while (entry.pNext != IntPtr.Zero)
+                _entriesByUnitId[entry.UnitId] = entry;
+                var guard = 0;
+                while (entry.pNext != IntPtr.Zero && guard++ < 64)
                 {
                     entry = GetNewEntry(entry.pNext);
                     _list.Add(entry);
-                    _entriesByUnitId.Add(entry.UnitId, entry);
+                    _entriesByUnitId[entry.UnitId] = entry;
                 }
             }
             return this;
@@ -108,11 +113,11 @@ namespace MapAssist.Types
             using (ProcessContext processContext = GameManager.GetProcessContext())
             {
                 RosterMember member = processContext.Read<RosterMember>(pAddress);
-                IntPtr hostilePtr = processContext.Read<IntPtr>(member.pHostileInfo);
-                HostileInfo hostileInfo = processContext.Read<HostileInfo>(hostilePtr);
+                IntPtr hostilePtr = member.pHostileInfo != IntPtr.Zero ? processContext.Read<IntPtr>(member.pHostileInfo) : IntPtr.Zero;
+                HostileInfo hostileInfo = hostilePtr != IntPtr.Zero ? processContext.Read<HostileInfo>(hostilePtr) : default;
                 var entry = new RosterEntry
                 {
-                    Name = Encoding.UTF8.GetString(member.Name).TrimEnd((char)0),
+                    Name = member.Name != null ? Encoding.UTF8.GetString(member.Name).TrimEnd((char)0) : string.Empty,
                     UnitId = member.UnitId,
                     PlayerClass = member.PlayerClass,
                     PlayerLevel = member.PlayerLevel,

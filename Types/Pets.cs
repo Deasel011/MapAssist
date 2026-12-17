@@ -30,12 +30,17 @@ namespace MapAssist.Types
 
         public Pets Update()
         {
+            if (_pFirst == IntPtr.Zero) return this;
+
             using (ProcessContext processContext = GameManager.GetProcessContext())
             {
                 IntPtr firstMember = processContext.Read<IntPtr>(_pFirst);
+                if (firstMember == IntPtr.Zero) return this;
+
                 PetEntry entry = GetNewEntry(firstMember);
                 List.Add(entry);
-                while (entry.Struct.pNext != IntPtr.Zero)
+                var guard = 0;
+                while (entry.Struct.pNext != IntPtr.Zero && guard++ < 128)
                 {
                     entry = GetNewEntry(entry.Struct.pNext);
                     List.Add(entry);
