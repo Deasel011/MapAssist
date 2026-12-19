@@ -1,5 +1,9 @@
-﻿using System;
+﻿using MapAssist.Structs;
+using MapAssist.Types;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace MapAssist.Helpers
@@ -12,7 +16,33 @@ namespace MapAssist.Helpers
         private IntPtr _handle;
         private IntPtr _baseAddr;
         private int _moduleSize;
+        private string _fileVersion;
         private bool _disposedValue;
+
+        public sealed class StaticVersionOffsets
+        {
+            public int UnitHashTableRva { get; set; }
+            public int MenuDataRva { get; set; }
+            public int RosterDataRva { get; set; }
+        }
+
+        // Verified static RVAs for D2R 3.x builds whose .text pages are encrypted on demand at runtime.
+        // Cross-checked against fabiohaertel/D2MH (scan_offsets.py / memory.py) and D2R.exe .data BSS layout.
+        private static readonly Dictionary<string, StaticVersionOffsets> KnownVersionOffsets = new Dictionary<string, StaticVersionOffsets>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["3.4.95032"] = new StaticVersionOffsets
+            {
+                UnitHashTableRva = 0x1EBE5F0,
+                MenuDataRva = 0x1ECE2D8,
+                RosterDataRva = 0x1ED4900,
+            },
+            ["3.3.93847"] = new StaticVersionOffsets
+            {
+                UnitHashTableRva = 0x1EAD470,
+                MenuDataRva = 0x1EBD158,
+                RosterDataRva = 0x1EC3780,
+            },
+        };
 
         public ProcessContext(Process process)
         {
@@ -20,30 +50,69 @@ namespace MapAssist.Helpers
             _handle = WindowsExternal.OpenProcess((uint)WindowsExternal.ProcessAccessFlags.VirtualMemoryRead, false, _process.Id);
             _baseAddr = _process.MainModule.BaseAddress;
             _moduleSize = _process.MainModule.ModuleMemorySize;
+            _fileVersion = ResolveFileVersion(_process);
+        }
+
+        private static string ResolveFileVersion(Process process)
+        {
+            try
+            {
+                var vi = process.MainModule?.FileVersionInfo;
+                if (vi == null) return string.Empty;
+                if (!string.IsNullOrWhiteSpace(vi.FileVersion))
+                {
+                    return vi.FileVersion.Trim();
+                }
+                return $"{vi.FileMajorPart}.{vi.FileMinorPart}.{vi.FileBuildPart}";
+            }
+            catch
+            {
+                return string.Empty;
+            }
         }
 
         public IntPtr Handle { get => _handle; }
         public IntPtr BaseAddr { get => _baseAddr; }
         public int ModuleSize { get => _moduleSize; }
         public int ProcessId { get => _process.Id; }
+        public string FileVersion { get => _fileVersion; }
 
-        public byte[] ReadModuleMemory()
+        public bool TryGetStaticVersionOffsets(out StaticVersionOffsets offsets)
+        {
+            if (!string.IsNullOrEmpty(_fileVersion) && KnownVersionOffsets.TryGetValue(_fileVersion, out offsets))
+            {
+                return true;
+            }
+
+            offsets = null;
+            return false;
+        }
+
+        public byte[] ReadModuleRange(int startRva, int length)
         {
             const int chunkSize = 0x100000;
             const int pageSize = 0x1000;
-            var result = new byte[_moduleSize];
 
-            if (WindowsExternal.ReadProcessMemory(_handle, _baseAddr, result, _moduleSize, out _))
+            if (startRva < 0 || length <= 0 || startRva >= _moduleSize)
+            {
+                return Array.Empty<byte>();
+            }
+
+            var actualLen = Math.Min(length, _moduleSize - startRva);
+            var result = new byte[actualLen];
+            var startAddr = IntPtr.Add(_baseAddr, startRva);
+
+            if (WindowsExternal.ReadProcessMemory(_handle, startAddr, result, actualLen, out _))
             {
                 return result;
             }
 
             var chunkBuf = new byte[chunkSize];
             var pageBuf = new byte[pageSize];
-            for (var offset = 0; offset < _moduleSize; offset += chunkSize)
+            for (var offset = 0; offset < actualLen; offset += chunkSize)
             {
-                var len = Math.Min(chunkSize, _moduleSize - offset);
-                if (WindowsExternal.ReadProcessMemory(_handle, IntPtr.Add(_baseAddr, offset), chunkBuf, len, out _))
+                var len = Math.Min(chunkSize, actualLen - offset);
+                if (WindowsExternal.ReadProcessMemory(_handle, IntPtr.Add(startAddr, offset), chunkBuf, len, out _))
                 {
                     Buffer.BlockCopy(chunkBuf, 0, result, offset, len);
                     continue;
@@ -51,8 +120,8 @@ namespace MapAssist.Helpers
 
                 for (var pageOff = offset; pageOff < offset + len; pageOff += pageSize)
                 {
-                    var pageLen = Math.Min(pageSize, _moduleSize - pageOff);
-                    if (WindowsExternal.ReadProcessMemory(_handle, IntPtr.Add(_baseAddr, pageOff), pageBuf, pageLen, out _))
+                    var pageLen = Math.Min(pageSize, actualLen - pageOff);
+                    if (WindowsExternal.ReadProcessMemory(_handle, IntPtr.Add(startAddr, pageOff), pageBuf, pageLen, out _))
                     {
                         Buffer.BlockCopy(pageBuf, 0, result, pageOff, pageLen);
                     }
@@ -62,11 +131,83 @@ namespace MapAssist.Helpers
             return result;
         }
 
-        private bool TryResolveModuleRva(int rva, Pattern pattern, out IntPtr address)
+        public byte[] ReadModuleMemory() => ReadModuleRange(0, _moduleSize);
+
+        public bool TryGetSectionRange(string sectionName, out int startRva, out int length)
+        {
+            startRva = 0;
+            length = 0;
+
+            var header = ReadModuleRange(0, 0x1000);
+            return TryParseSectionFromPeHeader(header, sectionName, out startRva, out length);
+        }
+
+        public bool TryParseSectionFromPeHeader(byte[] header, string sectionName, out int startRva, out int length)
+        {
+            startRva = 0;
+            length = 0;
+
+            if (header == null || header.Length < 0x100 || header[0] != (byte)'M' || header[1] != (byte)'Z')
+            {
+                return false;
+            }
+
+            var peOffset = BitConverter.ToInt32(header, 0x3C);
+            if (peOffset < 0 || peOffset + 24 > header.Length)
+            {
+                return false;
+            }
+
+            if (header[peOffset] != (byte)'P' || header[peOffset + 1] != (byte)'E' || header[peOffset + 2] != 0 || header[peOffset + 3] != 0)
+            {
+                return false;
+            }
+
+            var sectionCount = BitConverter.ToUInt16(header, peOffset + 6);
+            var optionalHeaderSize = BitConverter.ToUInt16(header, peOffset + 20);
+            var sectionsOffset = peOffset + 24 + optionalHeaderSize;
+
+            for (var i = 0; i < sectionCount; i++)
+            {
+                var entryOff = sectionsOffset + i * 40;
+                if (entryOff + 40 > header.Length) break;
+
+                var nameLen = 0;
+                while (nameLen < 8 && header[entryOff + nameLen] != 0) nameLen++;
+                var name = System.Text.Encoding.ASCII.GetString(header, entryOff, nameLen);
+
+                if (string.Equals(name, sectionName, StringComparison.Ordinal))
+                {
+                    var vSize = BitConverter.ToInt32(header, entryOff + 8);
+                    var va = BitConverter.ToInt32(header, entryOff + 12);
+                    if (va > 0 && vSize > 0 && va < _moduleSize)
+                    {
+                        startRva = va;
+                        length = Math.Min(vSize, _moduleSize - va);
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        public byte[] ReadDataSectionMemory(out int dataStartRva)
+        {
+            if (TryGetSectionRange(".data", out dataStartRva, out var dataLen))
+            {
+                return ReadModuleRange(dataStartRva, dataLen);
+            }
+
+            dataStartRva = 0;
+            return ReadModuleMemory();
+        }
+
+        private bool TryResolveModuleRva(int rva, string label, out IntPtr address)
         {
             if (rva <= 0 || rva >= _moduleSize)
             {
-                _log.Info($"Pattern resolved out-of-range RVA 0x{rva:X} for {pattern}");
+                _log.Info($"Resolved out-of-range RVA 0x{rva:X} for {label}");
                 address = IntPtr.Zero;
                 return false;
             }
@@ -74,6 +215,9 @@ namespace MapAssist.Helpers
             address = IntPtr.Add(_baseAddr, rva);
             return true;
         }
+
+        private bool TryResolveModuleRva(int rva, Pattern pattern, out IntPtr address)
+            => TryResolveModuleRva(rva, pattern.ToString(), out address);
 
         private static bool TryReadInt32FromBuffer(byte[] buffer, int index, out int value)
         {
@@ -87,8 +231,64 @@ namespace MapAssist.Helpers
             return true;
         }
 
+        private bool IsLikelyHeapPointer(ulong ptr)
+        {
+            if (ptr < 0x10000UL || ptr >= 0x7FFFFFFFFFFFUL)
+            {
+                return false;
+            }
+
+            var modStart = (ulong)_baseAddr.ToInt64();
+            var modEnd = modStart + (ulong)_moduleSize;
+            return ptr < modStart || ptr >= modEnd;
+        }
+
+        private bool TryReadBytes(IntPtr address, byte[] buffer, int length)
+        {
+            if (address == IntPtr.Zero || buffer == null || length <= 0)
+            {
+                return false;
+            }
+
+            return WindowsExternal.ReadProcessMemory(_handle, address, buffer, length, out var bytesRead)
+                && bytesRead.ToInt64() == length;
+        }
+
+        public IntPtr GetStaticUnitHashtableOffset()
+        {
+            if (TryGetStaticVersionOffsets(out var v) && v.UnitHashTableRva > 0
+                && TryResolveModuleRva(v.UnitHashTableRva, $"static UnitHashTable ({_fileVersion})", out var addr))
+            {
+                return addr;
+            }
+            return IntPtr.Zero;
+        }
+
+        public IntPtr GetStaticMenuDataOffset()
+        {
+            if (TryGetStaticVersionOffsets(out var v) && v.MenuDataRva > 0
+                && TryResolveModuleRva(v.MenuDataRva, $"static MenuData ({_fileVersion})", out var addr))
+            {
+                return addr;
+            }
+            return IntPtr.Zero;
+        }
+
+        public IntPtr GetStaticRosterDataOffset()
+        {
+            if (TryGetStaticVersionOffsets(out var v) && v.RosterDataRva > 0
+                && TryResolveModuleRva(v.RosterDataRva, $"static RosterData ({_fileVersion})", out var addr))
+            {
+                return addr;
+            }
+            return IntPtr.Zero;
+        }
+
         public IntPtr GetUnitHashtableOffset(byte[] buffer)
         {
+            var staticAddr = GetStaticUnitHashtableOffset();
+            if (staticAddr != IntPtr.Zero) return staticAddr;
+
             var pattern = new Pattern("48 03 C7 49 8B 8C C6");
             var idx = FindPatternIndex(buffer, pattern);
             if (idx < 0 || !TryReadInt32FromBuffer(buffer, idx + 7, out var offsetAddressToInt))
@@ -128,6 +328,9 @@ namespace MapAssist.Helpers
 
         public IntPtr GetMenuDataOffset(byte[] buffer)
         {
+            var staticAddr = GetStaticMenuDataOffset();
+            if (staticAddr != IntPtr.Zero) return staticAddr;
+
             // D2R 1.6.84219+: points to UI.Map (MenuData + 0x0A), so MenuData base (InGame at 0x00) is -0x0A.
             var pattern = new Pattern("40 84 ED 0F 94 05");
             var idx = FindPatternIndex(buffer, pattern);
@@ -154,6 +357,9 @@ namespace MapAssist.Helpers
 
         public IntPtr GetRosterDataOffset(byte[] buffer)
         {
+            var staticAddr = GetStaticRosterDataOffset();
+            if (staticAddr != IntPtr.Zero) return staticAddr;
+
             var pattern = new Pattern("02 45 33 D2 4D 8B");
             var idx = FindPatternIndex(buffer, pattern);
             if (idx < 3 || !TryReadInt32FromBuffer(buffer, idx - 3, out var offsetAddressToInt))
@@ -202,6 +408,311 @@ namespace MapAssist.Helpers
             }
 
             return TryResolveModuleRva(idx + 7 + offsetAddressToInt, pattern, out var addr) ? addr : IntPtr.Zero;
+        }
+
+        /// <summary>
+        /// Structural .data scanner for UnitHashTable (6 consecutive 128-pointer tables).
+        /// Works when .text pages are encrypted at runtime (D2R 3.x), requires character to be in-game.
+        /// </summary>
+        public bool TryFindUnitHashTableInData(
+            byte[] dataBuf,
+            int dataStartRva,
+            out IntPtr address,
+            out HashSet<uint> playerIds,
+            out Dictionary<uint, uint> monsterTxtById)
+        {
+            address = IntPtr.Zero;
+            playerIds = new HashSet<uint>();
+            monsterTxtById = new Dictionary<uint, uint>();
+
+            const int buckets = 128;
+            const int tableCount = 6;
+            const int totalSlots = tableCount * buckets;
+
+            if (dataBuf == null || dataBuf.Length < totalSlots * 8)
+            {
+                return false;
+            }
+
+            var qwordCount = dataBuf.Length / 8;
+            var qwords = new ulong[qwordCount];
+            var nzPrefix = new int[qwordCount + 1];
+            var ptrPrefix = new int[qwordCount + 1];
+
+            for (var i = 0; i < qwordCount; i++)
+            {
+                var val = BitConverter.ToUInt64(dataBuf, i * 8);
+                qwords[i] = val;
+                nzPrefix[i + 1] = nzPrefix[i] + (val != 0 ? 1 : 0);
+                ptrPrefix[i + 1] = ptrPrefix[i] + (IsLikelyHeapPointer(val) ? 1 : 0);
+            }
+
+            var requiredTypes = new[] { 0, 1, 4 }; // Player, Monster, Item
+            var unitHeader = new byte[12];
+            var maxStart = qwordCount - totalSlots;
+
+            for (var start = 0; start <= maxStart; start++)
+            {
+                var windowOk = true;
+                for (var t = 0; t < tableCount; t++)
+                {
+                    var s = start + t * buckets;
+                    var e = s + buckets;
+                    var nz = nzPrefix[e] - nzPrefix[s];
+                    var pt = ptrPrefix[e] - ptrPrefix[s];
+                    if (nz != pt)
+                    {
+                        windowOk = false;
+                        break;
+                    }
+                    if ((t == 0 || t == 1 || t == 4) && pt == 0)
+                    {
+                        windowOk = false;
+                        break;
+                    }
+                }
+
+                if (!windowOk) continue;
+
+                var candidatePlayers = new HashSet<uint>();
+                var candidateMonsters = new Dictionary<uint, uint>();
+                var verified = true;
+
+                foreach (var t in requiredTypes)
+                {
+                    for (var bucket = 0; bucket < buckets; bucket++)
+                    {
+                        var p = qwords[start + t * buckets + bucket];
+                        if (p == 0) continue;
+
+                        if (!TryReadBytes(new IntPtr((long)p), unitHeader, 12))
+                        {
+                            verified = false;
+                            break;
+                        }
+
+                        var unitType = BitConverter.ToUInt32(unitHeader, 0);
+                        var txtFileNo = BitConverter.ToUInt32(unitHeader, 4);
+                        var unitId = BitConverter.ToUInt32(unitHeader, 8);
+
+                        if (unitType != (uint)t || (unitId % buckets) != (uint)bucket)
+                        {
+                            verified = false;
+                            break;
+                        }
+
+                        if (t == 0)
+                        {
+                            candidatePlayers.Add(unitId);
+                        }
+                        else if (t == 1)
+                        {
+                            candidateMonsters[unitId] = txtFileNo;
+                        }
+                    }
+
+                    if (!verified) break;
+                }
+
+                if (verified && candidatePlayers.Count > 0)
+                {
+                    var rva = dataStartRva + start * 8;
+                    if (TryResolveModuleRva(rva, ".data scan UnitHashTable", out address))
+                    {
+                        playerIds = candidatePlayers;
+                        monsterTxtById = candidateMonsters;
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Reads active player UnitIds and monster (UnitId -> TxtFileNo) from an already-resolved UnitHashTable.
+        /// Used to seed structural .data scans for RosterData and Pets.
+        /// </summary>
+        public void CollectLiveUnitIds(
+            IntPtr unitHashTableAddr,
+            out HashSet<uint> playerIds,
+            out Dictionary<uint, uint> monsterTxtById)
+        {
+            playerIds = new HashSet<uint>();
+            monsterTxtById = new Dictionary<uint, uint>();
+
+            if (unitHashTableAddr == IntPtr.Zero) return;
+
+            var unitHeader = new byte[12];
+            var playerTable = Read<UnitHashTable>(unitHashTableAddr);
+            if (playerTable.UnitTable != null)
+            {
+                foreach (var ptr in playerTable.UnitTable)
+                {
+                    if (ptr == IntPtr.Zero) continue;
+                    var cur = ptr;
+                    var guard = 0;
+                    while (cur != IntPtr.Zero && guard++ < 32)
+                    {
+                        var u = Read<Structs.UnitAny>(cur);
+                        if (u.UnitType != UnitType.Player) break;
+                        playerIds.Add(u.UnitId);
+                        cur = u.pListNext;
+                    }
+                }
+            }
+
+            var monsterTable = Read<UnitHashTable>(IntPtr.Add(unitHashTableAddr, 128 * 8 * (int)UnitType.Monster));
+            if (monsterTable.UnitTable != null)
+            {
+                foreach (var ptr in monsterTable.UnitTable)
+                {
+                    if (ptr == IntPtr.Zero) continue;
+                    var cur = ptr;
+                    var guard = 0;
+                    while (cur != IntPtr.Zero && guard++ < 64)
+                    {
+                        if (!TryReadBytes(cur, unitHeader, 12)) break;
+                        var unitType = BitConverter.ToUInt32(unitHeader, 0);
+                        var txtFileNo = BitConverter.ToUInt32(unitHeader, 4);
+                        var unitId = BitConverter.ToUInt32(unitHeader, 8);
+                        if (unitType != (uint)UnitType.Monster) break;
+                        monsterTxtById[unitId] = txtFileNo;
+                        var nextPtr = Read<IntPtr>(IntPtr.Add(cur, 0x158));
+                        if (nextPtr == cur) break;
+                        cur = nextPtr;
+                    }
+                }
+            }
+        }
+
+        private List<(int Rva, ulong TargetPtr)> GetDataPointersOrderedByProximity(byte[] dataBuf, int dataStartRva, IntPtr nearAddr)
+        {
+            var nearRva = nearAddr != IntPtr.Zero ? (int)(nearAddr.ToInt64() - _baseAddr.ToInt64()) : dataStartRva;
+            var qwordCount = dataBuf.Length / 8;
+            var candidates = new List<(int Rva, ulong TargetPtr)>();
+
+            for (var i = 0; i < qwordCount; i++)
+            {
+                var ptr = BitConverter.ToUInt64(dataBuf, i * 8);
+                if (IsLikelyHeapPointer(ptr))
+                {
+                    candidates.Add((dataStartRva + i * 8, ptr));
+                }
+            }
+
+            candidates.Sort((a, b) => Math.Abs(a.Rva - nearRva).CompareTo(Math.Abs(b.Rva - nearRva)));
+            return candidates;
+        }
+
+        private static bool IsValidCharacterName(byte[] nameBytes)
+        {
+            if (nameBytes == null || nameBytes.Length == 0) return false;
+            var len = 0;
+            while (len < nameBytes.Length && nameBytes[len] != 0)
+            {
+                var c = nameBytes[len];
+                if (c < 32 || c >= 127) return false;
+                len++;
+            }
+            return len >= 2 && len <= 16;
+        }
+
+        /// <summary>
+        /// Structural .data scanner for RosterData pointer (head of RosterMember linked list).
+        /// </summary>
+        public bool TryFindRosterDataInData(
+            byte[] dataBuf,
+            int dataStartRva,
+            IntPtr unitHashTableAddr,
+            HashSet<uint> playerIds,
+            out IntPtr address)
+        {
+            address = IntPtr.Zero;
+            if (dataBuf == null || playerIds == null || playerIds.Count == 0)
+            {
+                return false;
+            }
+
+            var candidates = GetDataPointersOrderedByProximity(dataBuf, dataStartRva, unitHashTableAddr);
+            var memberSize = Marshal.SizeOf<RosterMember>();
+            var raw = new byte[memberSize];
+
+            foreach (var (rva, targetPtr) in candidates)
+            {
+                if (!TryReadBytes(new IntPtr((long)targetPtr), raw, memberSize))
+                {
+                    continue;
+                }
+
+                var unitId = BitConverter.ToUInt32(raw, 0x48);
+                if (!playerIds.Contains(unitId)) continue;
+
+                var classId = BitConverter.ToUInt32(raw, 0x54);
+                var level = BitConverter.ToUInt16(raw, 0x58);
+                if (classId >= (uint)PlayerClass.NumberOfPlayerClasses || level < 1 || level > 99) continue;
+
+                var nameBytes = new byte[16];
+                Buffer.BlockCopy(raw, 0, nameBytes, 0, 16);
+                if (!IsValidCharacterName(nameBytes)) continue;
+
+                var nextPtr = BitConverter.ToUInt64(raw, 0x148);
+                if (nextPtr != 0 && !IsLikelyHeapPointer(nextPtr)) continue;
+
+                if (TryResolveModuleRva(rva, ".data scan RosterData", out address))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Structural .data scanner for Pets pointer (head of Pet linked list).
+        /// Requires at least one active mercenary or summon owned by a player in the unit table.
+        /// </summary>
+        public bool TryFindPetsInData(
+            byte[] dataBuf,
+            int dataStartRva,
+            IntPtr unitHashTableAddr,
+            HashSet<uint> playerIds,
+            Dictionary<uint, uint> monsterTxtById,
+            out IntPtr address)
+        {
+            address = IntPtr.Zero;
+            if (dataBuf == null || playerIds == null || playerIds.Count == 0
+                || monsterTxtById == null || monsterTxtById.Count == 0)
+            {
+                return false;
+            }
+
+            var candidates = GetDataPointersOrderedByProximity(dataBuf, dataStartRva, unitHashTableAddr);
+            var petBuf = new byte[0x38];
+
+            foreach (var (rva, targetPtr) in candidates)
+            {
+                if (!TryReadBytes(new IntPtr((long)targetPtr), petBuf, petBuf.Length))
+                {
+                    continue;
+                }
+
+                var txtFileNo = BitConverter.ToUInt16(petBuf, 0x00);
+                var unitId = BitConverter.ToUInt32(petBuf, 0x08);
+                var ownerId = BitConverter.ToUInt32(petBuf, 0x0C);
+                var nextPtr = BitConverter.ToUInt64(petBuf, 0x30);
+
+                if (!playerIds.Contains(ownerId)) continue;
+                if (!monsterTxtById.TryGetValue(unitId, out var monTxt) || monTxt != txtFileNo) continue;
+                if (nextPtr != 0 && !IsLikelyHeapPointer(nextPtr)) continue;
+
+                if (TryResolveModuleRva(rva, ".data scan Pets", out address))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public T[] Read<T>(IntPtr address, int count) where T : struct

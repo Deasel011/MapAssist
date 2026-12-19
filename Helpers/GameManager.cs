@@ -34,7 +34,10 @@ namespace MapAssist.Helpers
         private static Dictionary<int, IntPtr> _LastHoverDataOffset = new Dictionary<int, IntPtr>();
         private static Dictionary<int, IntPtr> _PetsOffsetOffset = new Dictionary<int, IntPtr>();
         private static Dictionary<int, DateTime> _lastOffsetScan = new Dictionary<int, DateTime>();
-        private static readonly TimeSpan OffsetRescanCooldown = TimeSpan.FromSeconds(5);
+        private static Dictionary<int, DateTime> _lastDataScan = new Dictionary<int, DateTime>();
+        private static HashSet<int> _loggedInitialOffsetScan = new HashSet<int>();
+        private static readonly TimeSpan CoreOffsetRescanCooldown = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan OptionalOffsetRescanCooldown = TimeSpan.FromSeconds(30);
 
         private static WindowsExternal.WinEventDelegate _eventDelegate = null;
 
@@ -295,82 +298,177 @@ namespace MapAssist.Helpers
             }
         }
 
-        private static void LogOffsetResult(string name, IntPtr address, IntPtr baseAddr)
+        private static void LogOffsetResult(string name, IntPtr address, IntPtr baseAddr, string source, bool logFailure)
         {
             if (address != IntPtr.Zero)
             {
-                _log.Info($"Found offset {name} 0x{address.ToInt64() - baseAddr.ToInt64():X}");
+                _log.Info($"Found offset {name} 0x{address.ToInt64() - baseAddr.ToInt64():X} ({source})");
             }
-            else
+            else if (logFailure)
             {
                 _log.Warn($"Failed to find offset {name}");
             }
         }
 
+        private static bool HasCoreOffsets(int pid)
+        {
+            return _UnitHashTableOffset[pid] != IntPtr.Zero
+                && _MenuDataOffset[pid] != IntPtr.Zero
+                && _RosterDataOffset[pid] != IntPtr.Zero;
+        }
+
         private static void PopulateMissingOffsets()
         {
-            // The fact we are here means we are missing some offset,
-            // which means we will need the buffer.
             using (ProcessContext processContext = GetProcessContext())
             {
                 if (processContext == null) return;
 
                 var pid = processContext.ProcessId;
                 var now = DateTime.UtcNow;
-                if (_lastOffsetScan.TryGetValue(pid, out var lastScan) && (now - lastScan) < OffsetRescanCooldown)
+                var isFirstScan = !_loggedInitialOffsetScan.Contains(pid);
+
+                // 1. Apply known version-keyed static RVAs immediately (instant, no module read needed).
+                if (_UnitHashTableOffset[pid] == IntPtr.Zero)
+                {
+                    var addr = processContext.GetStaticUnitHashtableOffset();
+                    if (addr != IntPtr.Zero)
+                    {
+                        _UnitHashTableOffset[pid] = addr;
+                        LogOffsetResult(nameof(_UnitHashTableOffset), addr, processContext.BaseAddr, $"static {processContext.FileVersion}", false);
+                    }
+                }
+
+                if (_MenuDataOffset[pid] == IntPtr.Zero)
+                {
+                    var addr = processContext.GetStaticMenuDataOffset();
+                    if (addr != IntPtr.Zero)
+                    {
+                        _MenuDataOffset[pid] = addr;
+                        LogOffsetResult(nameof(_MenuDataOffset), addr, processContext.BaseAddr, $"static {processContext.FileVersion}", false);
+                    }
+                }
+
+                if (_RosterDataOffset[pid] == IntPtr.Zero)
+                {
+                    var addr = processContext.GetStaticRosterDataOffset();
+                    if (addr != IntPtr.Zero)
+                    {
+                        _RosterDataOffset[pid] = addr;
+                        LogOffsetResult(nameof(_RosterDataOffset), addr, processContext.BaseAddr, $"static {processContext.FileVersion}", false);
+                    }
+                }
+
+                // 2. Fast .data-only structural scan for UnitHashTable / RosterData / Pets when missing.
+                var needDataScan = _UnitHashTableOffset[pid] == IntPtr.Zero
+                    || _RosterDataOffset[pid] == IntPtr.Zero
+                    || _PetsOffsetOffset[pid] == IntPtr.Zero;
+                var dataCooldown = HasCoreOffsets(pid) ? OptionalOffsetRescanCooldown : CoreOffsetRescanCooldown;
+                if (needDataScan && (!_lastDataScan.TryGetValue(pid, out var lastData) || (now - lastData) >= dataCooldown))
+                {
+                    _lastDataScan[pid] = now;
+                    var dataBuf = processContext.ReadDataSectionMemory(out var dataStartRva);
+                    HashSet<uint> playerIds = null;
+                    Dictionary<uint, uint> monsterTxtById = null;
+
+                    if (_UnitHashTableOffset[pid] == IntPtr.Zero
+                        && processContext.TryFindUnitHashTableInData(dataBuf, dataStartRva, out var unitAddr, out playerIds, out monsterTxtById))
+                    {
+                        _UnitHashTableOffset[pid] = unitAddr;
+                        LogOffsetResult(nameof(_UnitHashTableOffset), unitAddr, processContext.BaseAddr, ".data scan", false);
+                    }
+
+                    if (_UnitHashTableOffset[pid] != IntPtr.Zero
+                        && (_RosterDataOffset[pid] == IntPtr.Zero || _PetsOffsetOffset[pid] == IntPtr.Zero))
+                    {
+                        if (playerIds == null || playerIds.Count == 0)
+                        {
+                            processContext.CollectLiveUnitIds(_UnitHashTableOffset[pid], out playerIds, out monsterTxtById);
+                        }
+
+                        if (_RosterDataOffset[pid] == IntPtr.Zero
+                            && processContext.TryFindRosterDataInData(dataBuf, dataStartRva, _UnitHashTableOffset[pid], playerIds, out var rosterAddr))
+                        {
+                            _RosterDataOffset[pid] = rosterAddr;
+                            LogOffsetResult(nameof(_RosterDataOffset), rosterAddr, processContext.BaseAddr, ".data scan", false);
+                        }
+
+                        if (_PetsOffsetOffset[pid] == IntPtr.Zero
+                            && processContext.TryFindPetsInData(dataBuf, dataStartRva, _UnitHashTableOffset[pid], playerIds, monsterTxtById, out var petsAddr))
+                        {
+                            _PetsOffsetOffset[pid] = petsAddr;
+                            LogOffsetResult(nameof(_PetsOffsetOffset), petsAddr, processContext.BaseAddr, ".data scan", false);
+                        }
+                    }
+                }
+
+                // 3. Page-safe full-module .text AOB scan for remaining offsets (works on 1.6.x and on-demand decrypted 3.x pages).
+                var aobCooldown = HasCoreOffsets(pid) ? OptionalOffsetRescanCooldown : CoreOffsetRescanCooldown;
+                if (_lastOffsetScan.TryGetValue(pid, out var lastScan) && (now - lastScan) < aobCooldown)
                 {
                     return;
                 }
                 _lastOffsetScan[pid] = now;
+                _loggedInitialOffsetScan.Add(pid);
+
+                var needAobScan = _UnitHashTableOffset[pid] == IntPtr.Zero
+                    || _ExpansionCheckOffset[pid] == IntPtr.Zero
+                    || _GameNameOffset[pid] == IntPtr.Zero
+                    || _MenuDataOffset[pid] == IntPtr.Zero
+                    || _RosterDataOffset[pid] == IntPtr.Zero
+                    || _LastHoverDataOffset[pid] == IntPtr.Zero
+                    || _InteractedNpcOffset[pid] == IntPtr.Zero
+                    || _PetsOffsetOffset[pid] == IntPtr.Zero;
+
+                if (!needAobScan) return;
 
                 var buffer = processContext.ReadModuleMemory();
 
                 if (_UnitHashTableOffset[pid] == IntPtr.Zero)
                 {
                     _UnitHashTableOffset[pid] = processContext.GetUnitHashtableOffset(buffer);
-                    LogOffsetResult(nameof(_UnitHashTableOffset), _UnitHashTableOffset[pid], processContext.BaseAddr);
+                    LogOffsetResult(nameof(_UnitHashTableOffset), _UnitHashTableOffset[pid], processContext.BaseAddr, "AOB", isFirstScan);
                 }
 
                 if (_ExpansionCheckOffset[pid] == IntPtr.Zero)
                 {
                     _ExpansionCheckOffset[pid] = processContext.GetExpansionOffset(buffer);
-                    LogOffsetResult(nameof(_ExpansionCheckOffset), _ExpansionCheckOffset[pid], processContext.BaseAddr);
+                    LogOffsetResult(nameof(_ExpansionCheckOffset), _ExpansionCheckOffset[pid], processContext.BaseAddr, "AOB", isFirstScan);
                 }
 
                 if (_GameNameOffset[pid] == IntPtr.Zero)
                 {
                     _GameNameOffset[pid] = processContext.GetGameNameOffset(buffer);
-                    LogOffsetResult(nameof(_GameNameOffset), _GameNameOffset[pid], processContext.BaseAddr);
+                    LogOffsetResult(nameof(_GameNameOffset), _GameNameOffset[pid], processContext.BaseAddr, "AOB", isFirstScan);
                 }
 
                 if (_MenuDataOffset[pid] == IntPtr.Zero)
                 {
                     _MenuDataOffset[pid] = processContext.GetMenuDataOffset(buffer);
-                    LogOffsetResult(nameof(_MenuDataOffset), _MenuDataOffset[pid], processContext.BaseAddr);
+                    LogOffsetResult(nameof(_MenuDataOffset), _MenuDataOffset[pid], processContext.BaseAddr, "AOB", isFirstScan);
                 }
 
                 if (_RosterDataOffset[pid] == IntPtr.Zero)
                 {
                     _RosterDataOffset[pid] = processContext.GetRosterDataOffset(buffer);
-                    LogOffsetResult(nameof(_RosterDataOffset), _RosterDataOffset[pid], processContext.BaseAddr);
+                    LogOffsetResult(nameof(_RosterDataOffset), _RosterDataOffset[pid], processContext.BaseAddr, "AOB", isFirstScan);
                 }
 
                 if (_LastHoverDataOffset[pid] == IntPtr.Zero)
                 {
                     _LastHoverDataOffset[pid] = processContext.GetLastHoverObjectOffset(buffer);
-                    LogOffsetResult(nameof(_LastHoverDataOffset), _LastHoverDataOffset[pid], processContext.BaseAddr);
+                    LogOffsetResult(nameof(_LastHoverDataOffset), _LastHoverDataOffset[pid], processContext.BaseAddr, "AOB", isFirstScan);
                 }
 
                 if (_InteractedNpcOffset[pid] == IntPtr.Zero)
                 {
                     _InteractedNpcOffset[pid] = processContext.GetInteractedNpcOffset(buffer);
-                    LogOffsetResult(nameof(_InteractedNpcOffset), _InteractedNpcOffset[pid], processContext.BaseAddr);
+                    LogOffsetResult(nameof(_InteractedNpcOffset), _InteractedNpcOffset[pid], processContext.BaseAddr, "AOB", isFirstScan);
                 }
 
                 if (_PetsOffsetOffset[pid] == IntPtr.Zero)
                 {
                     _PetsOffsetOffset[pid] = processContext.GetPetsOffset(buffer);
-                    LogOffsetResult(nameof(_PetsOffsetOffset), _PetsOffsetOffset[pid], processContext.BaseAddr);
+                    LogOffsetResult(nameof(_PetsOffsetOffset), _PetsOffsetOffset[pid], processContext.BaseAddr, "AOB", isFirstScan);
                 }
             }
         }
