@@ -29,6 +29,8 @@ namespace MapAssist.Types
 
             using (ProcessContext processContext = GameManager.GetProcessContext())
             {
+                if (processContext == null) return this;
+
                 SkillList skillList = processContext.Read<SkillList>(_pSkills);
 
                 if (skillList.pRightSkill != IntPtr.Zero)
@@ -444,7 +446,6 @@ namespace MapAssist.Types
         UnHolyBoltEx,
         ShamanFireEx,
         ImpFireMissileEx = 356,
-        FixedSiegeBeastStomp = 357,
         Interact = 357,
         Loot = 358,
         TownPortal = 359,

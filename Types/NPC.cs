@@ -909,6 +909,9 @@ namespace MapAssist.Types
             [Npc.Navi] = "navi",
             [Npc.Izual2] = "Izual",
             [Npc.BaalCrab] = "Baal",
+            [Npc.ColossalTalic] = "Ancient Barbarian 1",
+            [Npc.ColossalMadawc] = "Ancient Barbarian 2",
+            [Npc.ColossalKorlic] = "Ancient Barbarian 3",
         };
 
         public static readonly HashSet<Npc> _npcTownsfolk = new HashSet<Npc>()

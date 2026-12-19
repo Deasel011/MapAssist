@@ -145,11 +145,6 @@ namespace MapAssist.Types
         UpperKurast = 81,
         ValleyOfSnakes = 45,
         ColossalSummit = 137,
-        MapsAncientTemple = 137,
-        MapsDesecratedTemple = 138,
-        MapsFrigidPlateau = 139,
-        MapsInfernalTrial = 140,
-        MapsRuinedCitadel = 141,
     }
 
     public static class AreaExtensions
