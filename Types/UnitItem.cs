@@ -191,6 +191,22 @@ namespace MapAssist.Types
                 case Item.ChargedEssenceOfHatred:
                 case Item.BurningEssenceOfTerror:
                 case Item.FesteringEssenceOfDestruction:
+                case Item.WesternWorldstoneShard:
+                case Item.EasternWorldstoneShard:
+                case Item.SouthernWorldstoneShard:
+                case Item.DeepWorldstoneShard:
+                case Item.NorthernWorldstoneShard:
+                case Item.TalicsAnguish:
+                case Item.KorlicsPain:
+                case Item.MadawcsIre:
+                case Item.BulKathosNightmare:
+                case Item.WorusksEnd:
+                case Item.DefendersFire:
+                case Item.DefendersBile:
+                case Item.ProtectorsFrost:
+                case Item.ProtectorsStone:
+                case Item.GuardiansThunder:
+                case Item.GuardiansLight:
                     return ItemQuality.CRAFTED;
             }
 
