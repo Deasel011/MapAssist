@@ -27,6 +27,12 @@ AnsiConsole.MarkupLine("[bold green]D2MemScanner[/] - [bold yellow]v{0}[/]",
     typeof(Program).Assembly.GetName().Version);
 var d2rProcesses = Process.GetProcessesByName("D2R");
 AnsiConsole.MarkupLine($"Found [bold yellow]{d2rProcesses.Length}[/] Diablo II: Resurrected processes");
+if (d2rProcesses.Length == 0)
+{
+    AnsiConsole.MarkupLine("[bold red]No Diablo II: Resurrected process found. Please launch D2R first.[/]");
+    Environment.Exit(1);
+    return;
+}
 if (d2rProcesses.Length > 1)
 {
     AnsiConsole.MarkupLine("Multiple Diablo II: Resurrected processes found, please close all but one");
@@ -68,6 +74,7 @@ switch (res)
         RunGuidedMenuDataScan(PID);
         break;
     case "TestAll":
+        RunTestAll(PID);
         break;
     case "MenuData (Legacy)":
         GetMenuData(PID);
@@ -76,13 +83,16 @@ switch (res)
         break;
 }
 
+AnsiConsole.Prompt(new TextPrompt<string>("Press Enter to exit").AllowEmpty());
 
-using (var processContext = new ProcessContext(Process.GetProcessById(PID)))
+void RunTestAll(int pid1)
+{
+using (var processContext = new ProcessContext(Process.GetProcessById(pid1)))
 {
     GameManager.SetProcessContext(processContext);
 
     var pid = processContext.ProcessId;
-    AnsiConsole.MarkupLine($"D2R.exe version: [bold yellow]{processContext.FileVersion}[/], base=0x{processContext.BaseAddr.ToInt64():X}, size=0x{processContext.ModuleSize:X}");
+    AnsiConsole.MarkupLine($"D2R.exe version: [bold yellow]{processContext.VersionLabel}[/], base=0x{processContext.BaseAddr.ToInt64():X}, size=0x{processContext.ModuleSize:X}");
     if (processContext.TryGetSectionRange(".data", out var dataVa, out var dataLen))
     {
         AnsiConsole.MarkupLine($".data section: 0x{dataVa:X} + 0x{dataLen:X}");
@@ -216,14 +226,13 @@ using (var processContext = new ProcessContext(Process.GetProcessById(PID)))
         ReportOffset(nameof(_PetsOffsetOffset), _PetsOffsetOffset[pid], source);
     }
 }
-
-AnsiConsole.Prompt(new TextPrompt<string>("Press any key to exit"));
+}
 
 void RunDataStructuralScan(int pid1)
 {
     using (var processContext = new ProcessContext(Process.GetProcessById(pid1)))
     {
-        AnsiConsole.MarkupLine($"Scanning .data for D2R [bold yellow]{processContext.FileVersion}[/] (make sure you are inside a game)...");
+        AnsiConsole.MarkupLine($"Scanning .data for D2R [bold yellow]{processContext.VersionLabel}[/] (make sure you are inside a game)...");
         var dataBuf = processContext.ReadDataSectionMemory(out var dataStartRva);
         AnsiConsole.MarkupLine($"Read 0x{dataBuf.Length:X} bytes starting at RVA 0x{dataStartRva:X}");
 
@@ -269,7 +278,7 @@ void RunGuidedMenuDataScan(int pid1)
             return;
         }
 
-        AnsiConsole.MarkupLine($"Guided .data MenuData scan (D2R {processContext.FileVersion}, .data=0x{dataStartRva:X}+0x{dataLen:X})");
+        AnsiConsole.MarkupLine($"Guided .data MenuData scan (D2R {processContext.VersionLabel}, .data=0x{dataStartRva:X}+0x{dataLen:X})");
         bool[]? invMask = null;
         bool[]? charMask = null;
         byte[] lastSnapshot = Array.Empty<byte>();
@@ -319,6 +328,7 @@ void RunGuidedMenuDataScan(int pid1)
         AnsiConsole.MarkupLine("Inventory candidates: " + string.Join(", ", invRvas.Take(10).Select(r => $"0x{r:X}")));
         AnsiConsole.MarkupLine("Character candidates: " + string.Join(", ", charRvas.Take(10).Select(r => $"0x{r:X}")));
 
+        var foundExact = false;
         foreach (var inv in invRvas)
         {
             foreach (var chr in charRvas)
@@ -327,7 +337,27 @@ void RunGuidedMenuDataScan(int pid1)
                 {
                     var menuRva = inv - 1;
                     AnsiConsole.MarkupLine($"[bold green]MenuData[/] = 0x{menuRva:X} (InGame=1 at 0x{menuRva:X}, Inventory at 0x{inv:X}, Character at 0x{chr:X})");
+                    foundExact = true;
                 }
+            }
+        }
+
+        if (!foundExact)
+        {
+            var nearbyPairs = invRvas.SelectMany(inv => charRvas.Where(chr => Math.Abs(chr - inv) <= 0x40).Select(chr => (inv, chr))).ToList();
+            if (nearbyPairs.Count > 0)
+            {
+                AnsiConsole.MarkupLine("[bold yellow]No exact MenuData layout match (Character == Inventory + 1, InGame == 1), but found nearby pairs:[/]");
+                foreach (var (inv, chr) in nearbyPairs)
+                {
+                    var delta = chr - inv;
+                    var deltaStr = delta >= 0 ? $"+0x{delta:X}" : $"-0x{Math.Abs(delta):X}";
+                    AnsiConsole.MarkupLine($"  Inventory=0x{inv:X}, Character=0x{chr:X} (delta {deltaStr})");
+                }
+            }
+            else
+            {
+                AnsiConsole.MarkupLine("[bold red]No matching Inventory/Character pair found in .data.[/]");
             }
         }
     }
@@ -398,14 +428,17 @@ void GetGameName(int pid1)
                 }
 
                 AnsiConsole.MarkupLine($"Found buffer position: [bold yellow]{bufferPosition}[/]");
-                AnsiConsole.MarkupLine($"Printing buffer area 300 before and 300 into found struct:");
-                var newBytes = new byte[300];
-                Buffer.BlockCopy(buffer, bufferPosition - 300, newBytes, 0, 300);
-                AnsiConsole.MarkupLine("Before:");
-                AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
-                Buffer.BlockCopy(buffer, bufferPosition, newBytes, 0, 300);
-                AnsiConsole.MarkupLine("After:");
-                AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                if (bufferPosition >= 300 && bufferPosition + 300 <= buffer.Length)
+                {
+                    AnsiConsole.MarkupLine($"Printing buffer area 300 before and 300 into found struct:");
+                    var newBytes = new byte[300];
+                    Buffer.BlockCopy(buffer, bufferPosition - 300, newBytes, 0, 300);
+                    AnsiConsole.MarkupLine("Before:");
+                    AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                    Buffer.BlockCopy(buffer, bufferPosition, newBytes, 0, 300);
+                    AnsiConsole.MarkupLine("After:");
+                    AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                }
             }
         });
 }
@@ -670,14 +703,17 @@ void GetUnitHashTable(int pid1)
                 // }
 
                 AnsiConsole.MarkupLine($"Found buffer position: [bold yellow]{bufferPosition}[/]");
-                AnsiConsole.MarkupLine($"Printing buffer area 300 before struct:");
-                var newBytes = new byte[300];
-                Buffer.BlockCopy(buffer, bufferPosition - 300, newBytes, 0, 300);
-                AnsiConsole.MarkupLine("Before:");
-                AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
-                Buffer.BlockCopy(buffer, bufferPosition, newBytes, 0, 300);
-                AnsiConsole.MarkupLine("After:");
-                AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                if (bufferPosition >= 300 && bufferPosition + 300 <= buffer.Length)
+                {
+                    AnsiConsole.MarkupLine($"Printing buffer area 300 before struct:");
+                    var newBytes = new byte[300];
+                    Buffer.BlockCopy(buffer, bufferPosition - 300, newBytes, 0, 300);
+                    AnsiConsole.MarkupLine("Before:");
+                    AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                    Buffer.BlockCopy(buffer, bufferPosition, newBytes, 0, 300);
+                    AnsiConsole.MarkupLine("After:");
+                    AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                }
             }
         });
 }

@@ -17,6 +17,9 @@ namespace MapAssist.Helpers
         private IntPtr _baseAddr;
         private int _moduleSize;
         private string _fileVersion;
+        private uint _peTimeDateStamp;
+        private uint _peSizeOfImage;
+        private string _peBuildId;
         private bool _disposedValue;
 
         public sealed class StaticVersionOffsets
@@ -24,10 +27,13 @@ namespace MapAssist.Helpers
             public int UnitHashTableRva { get; set; }
             public int MenuDataRva { get; set; }
             public int RosterDataRva { get; set; }
+            public uint? ExpectedTimeDateStamp { get; set; }
+            public uint? ExpectedSizeOfImage { get; set; }
         }
 
         // Verified static RVAs for D2R 3.x builds whose .text pages are encrypted on demand at runtime.
-        // Cross-checked against fabiohaertel/D2MH (scan_offsets.py / memory.py) and D2R.exe .data BSS layout.
+        // Cross-checked against fabiohaertel/D2MH (scan_offsets.py / memory.py), d2r-map-overlay (6ad81202-279c000),
+        // and the local D2R.exe PE header.
         private static readonly Dictionary<string, StaticVersionOffsets> KnownVersionOffsets = new Dictionary<string, StaticVersionOffsets>(StringComparer.OrdinalIgnoreCase)
         {
             ["3.4.95032"] = new StaticVersionOffsets
@@ -35,6 +41,8 @@ namespace MapAssist.Helpers
                 UnitHashTableRva = 0x1EBE5F0,
                 MenuDataRva = 0x1ECE2D8,
                 RosterDataRva = 0x1ED4900,
+                ExpectedTimeDateStamp = 0x6AD81202u,
+                ExpectedSizeOfImage = 0x279C000u,
             },
             ["3.3.93847"] = new StaticVersionOffsets
             {
@@ -51,6 +59,16 @@ namespace MapAssist.Helpers
             _baseAddr = _process.MainModule.BaseAddress;
             _moduleSize = _process.MainModule.ModuleMemorySize;
             _fileVersion = ResolveFileVersion(_process);
+            if (TryReadPeIdentity(out var ts, out var soi))
+            {
+                _peTimeDateStamp = ts;
+                _peSizeOfImage = soi;
+                _peBuildId = $"{ts:x8}-{soi:x}";
+            }
+            else
+            {
+                _peBuildId = string.Empty;
+            }
         }
 
         private static string ResolveFileVersion(Process process)
@@ -76,16 +94,89 @@ namespace MapAssist.Helpers
         public int ModuleSize { get => _moduleSize; }
         public int ProcessId { get => _process.Id; }
         public string FileVersion { get => _fileVersion; }
+        public uint PeTimeDateStamp { get => _peTimeDateStamp; }
+        public uint PeSizeOfImage { get => _peSizeOfImage; }
+        public string PeBuildId { get => _peBuildId; }
+        public string VersionLabel => !string.IsNullOrEmpty(_peBuildId)
+            ? (!string.IsNullOrEmpty(_fileVersion) ? $"{_fileVersion} ({_peBuildId})" : _peBuildId)
+            : _fileVersion;
 
         public bool TryGetStaticVersionOffsets(out StaticVersionOffsets offsets)
         {
-            if (!string.IsNullOrEmpty(_fileVersion) && KnownVersionOffsets.TryGetValue(_fileVersion, out offsets))
+            var hasPe = _peTimeDateStamp != 0 && _peSizeOfImage != 0;
+
+            // Prefer exact PE (TimeDateStamp, SizeOfImage) match when available.
+            if (hasPe)
             {
+                foreach (var entry in KnownVersionOffsets.Values)
+                {
+                    if (entry.ExpectedTimeDateStamp.HasValue && entry.ExpectedSizeOfImage.HasValue
+                        && entry.ExpectedTimeDateStamp.Value == _peTimeDateStamp
+                        && entry.ExpectedSizeOfImage.Value == _peSizeOfImage)
+                    {
+                        offsets = entry;
+                        return true;
+                    }
+                }
+            }
+
+            if (!string.IsNullOrEmpty(_fileVersion) && KnownVersionOffsets.TryGetValue(_fileVersion, out var byVersion))
+            {
+                // If this entry pins a PE identity and we read a different PE binary, do not apply stale RVAs.
+                if (hasPe && byVersion.ExpectedTimeDateStamp.HasValue && byVersion.ExpectedSizeOfImage.HasValue
+                    && (byVersion.ExpectedTimeDateStamp.Value != _peTimeDateStamp
+                        || byVersion.ExpectedSizeOfImage.Value != _peSizeOfImage))
+                {
+                    offsets = null;
+                    return false;
+                }
+
+                offsets = byVersion;
                 return true;
             }
 
             offsets = null;
             return false;
+        }
+
+        public bool TryReadPeIdentity(out uint timeDateStamp, out uint sizeOfImage)
+        {
+            timeDateStamp = 0;
+            sizeOfImage = 0;
+            var header = ReadModuleRange(0, 0x1000);
+            return TryParsePeIdentityFromHeader(header, out timeDateStamp, out sizeOfImage);
+        }
+
+        public static bool TryParsePeIdentityFromHeader(byte[] header, out uint timeDateStamp, out uint sizeOfImage)
+        {
+            timeDateStamp = 0;
+            sizeOfImage = 0;
+
+            if (header == null || header.Length < 0x100 || header[0] != (byte)'M' || header[1] != (byte)'Z')
+            {
+                return false;
+            }
+
+            var peOffset = BitConverter.ToInt32(header, 0x3C);
+            if (peOffset < 0 || peOffset + 0x54 > header.Length)
+            {
+                return false;
+            }
+
+            if (header[peOffset] != (byte)'P' || header[peOffset + 1] != (byte)'E' || header[peOffset + 2] != 0 || header[peOffset + 3] != 0)
+            {
+                return false;
+            }
+
+            var optionalHeaderSize = BitConverter.ToUInt16(header, peOffset + 20);
+            if (optionalHeaderSize < 60 || peOffset + 24 + 60 > header.Length)
+            {
+                return false;
+            }
+
+            timeDateStamp = BitConverter.ToUInt32(header, peOffset + 8);
+            sizeOfImage = BitConverter.ToUInt32(header, peOffset + 24 + 56);
+            return timeDateStamp != 0 && sizeOfImage != 0;
         }
 
         public byte[] ReadModuleRange(int startRva, int length)
@@ -519,8 +610,16 @@ namespace MapAssist.Helpers
                     var rva = dataStartRva + start * 8;
                     if (TryResolveModuleRva(rva, ".data scan UnitHashTable", out address))
                     {
-                        playerIds = candidatePlayers;
-                        monsterTxtById = candidateMonsters;
+                        // Walk full bucket chains (via pListNext at +0x158) so chained players/monsters aren't missed.
+                        CollectLiveUnitIds(address, out playerIds, out monsterTxtById);
+                        if (playerIds.Count == 0)
+                        {
+                            playerIds = candidatePlayers;
+                        }
+                        if (monsterTxtById.Count == 0)
+                        {
+                            monsterTxtById = candidateMonsters;
+                        }
                         return true;
                     }
                 }
@@ -544,6 +643,8 @@ namespace MapAssist.Helpers
             if (unitHashTableAddr == IntPtr.Zero) return;
 
             var unitHeader = new byte[12];
+            var nextBuf = new byte[8];
+
             var playerTable = Read<UnitHashTable>(unitHashTableAddr);
             if (playerTable.UnitTable != null)
             {
@@ -552,12 +653,21 @@ namespace MapAssist.Helpers
                     if (ptr == IntPtr.Zero) continue;
                     var cur = ptr;
                     var guard = 0;
-                    while (cur != IntPtr.Zero && guard++ < 32)
+                    while (cur != IntPtr.Zero && guard++ < 64)
                     {
-                        var u = Read<Structs.UnitAny>(cur);
-                        if (u.UnitType != UnitType.Player) break;
-                        playerIds.Add(u.UnitId);
-                        cur = u.pListNext;
+                        if (!IsLikelyHeapPointer((ulong)cur.ToInt64())) break;
+                        if (!TryReadBytes(cur, unitHeader, 12)) break;
+                        var unitType = BitConverter.ToUInt32(unitHeader, 0);
+                        var unitId = BitConverter.ToUInt32(unitHeader, 8);
+                        if (unitType != (uint)UnitType.Player) break;
+                        if (unitId != 0 && unitId != uint.MaxValue)
+                        {
+                            playerIds.Add(unitId);
+                        }
+                        if (!TryReadBytes(IntPtr.Add(cur, 0x158), nextBuf, 8)) break;
+                        var nextPtr = new IntPtr(BitConverter.ToInt64(nextBuf, 0));
+                        if (nextPtr == cur) break;
+                        cur = nextPtr;
                     }
                 }
             }
@@ -572,13 +682,18 @@ namespace MapAssist.Helpers
                     var guard = 0;
                     while (cur != IntPtr.Zero && guard++ < 64)
                     {
+                        if (!IsLikelyHeapPointer((ulong)cur.ToInt64())) break;
                         if (!TryReadBytes(cur, unitHeader, 12)) break;
                         var unitType = BitConverter.ToUInt32(unitHeader, 0);
                         var txtFileNo = BitConverter.ToUInt32(unitHeader, 4);
                         var unitId = BitConverter.ToUInt32(unitHeader, 8);
                         if (unitType != (uint)UnitType.Monster) break;
-                        monsterTxtById[unitId] = txtFileNo;
-                        var nextPtr = Read<IntPtr>(IntPtr.Add(cur, 0x158));
+                        if (unitId != 0 && unitId != uint.MaxValue)
+                        {
+                            monsterTxtById[unitId] = txtFileNo;
+                        }
+                        if (!TryReadBytes(IntPtr.Add(cur, 0x158), nextBuf, 8)) break;
+                        var nextPtr = new IntPtr(BitConverter.ToInt64(nextBuf, 0));
                         if (nextPtr == cur) break;
                         cur = nextPtr;
                     }
@@ -605,17 +720,17 @@ namespace MapAssist.Helpers
             return candidates;
         }
 
-        private static bool IsValidCharacterName(byte[] nameBytes)
+        private static bool IsValidCharacterName(byte[] buffer, int maxLen)
         {
-            if (nameBytes == null || nameBytes.Length == 0) return false;
+            if (buffer == null || maxLen <= 0 || buffer.Length < maxLen) return false;
             var len = 0;
-            while (len < nameBytes.Length && nameBytes[len] != 0)
+            while (len < maxLen && buffer[len] != 0)
             {
-                var c = nameBytes[len];
+                var c = buffer[len];
                 if (c < 32 || c >= 127) return false;
                 len++;
             }
-            return len >= 2 && len <= 16;
+            return len >= 2 && len <= maxLen;
         }
 
         /// <summary>
@@ -646,18 +761,16 @@ namespace MapAssist.Helpers
                 }
 
                 var unitId = BitConverter.ToUInt32(raw, 0x48);
-                if (!playerIds.Contains(unitId)) continue;
+                if (unitId == 0 || unitId == uint.MaxValue || !playerIds.Contains(unitId)) continue;
 
                 var classId = BitConverter.ToUInt32(raw, 0x54);
                 var level = BitConverter.ToUInt16(raw, 0x58);
                 if (classId >= (uint)PlayerClass.NumberOfPlayerClasses || level < 1 || level > 99) continue;
 
-                var nameBytes = new byte[16];
-                Buffer.BlockCopy(raw, 0, nameBytes, 0, 16);
-                if (!IsValidCharacterName(nameBytes)) continue;
+                if (!IsValidCharacterName(raw, 16)) continue;
 
                 var nextPtr = BitConverter.ToUInt64(raw, 0x148);
-                if (nextPtr != 0 && !IsLikelyHeapPointer(nextPtr)) continue;
+                if (nextPtr != 0 && (nextPtr == targetPtr || !IsLikelyHeapPointer(nextPtr))) continue;
 
                 if (TryResolveModuleRva(rva, ".data scan RosterData", out address))
                 {
@@ -689,6 +802,7 @@ namespace MapAssist.Helpers
 
             var candidates = GetDataPointersOrderedByProximity(dataBuf, dataStartRva, unitHashTableAddr);
             var petBuf = new byte[0x38];
+            var nextBuf = new byte[0x38];
 
             foreach (var (rva, targetPtr) in candidates)
             {
@@ -697,14 +811,24 @@ namespace MapAssist.Helpers
                     continue;
                 }
 
-                var txtFileNo = BitConverter.ToUInt16(petBuf, 0x00);
+                var txtFileNo = BitConverter.ToUInt32(petBuf, 0x00);
+                var petType = BitConverter.ToUInt32(petBuf, 0x04);
                 var unitId = BitConverter.ToUInt32(petBuf, 0x08);
                 var ownerId = BitConverter.ToUInt32(petBuf, 0x0C);
                 var nextPtr = BitConverter.ToUInt64(petBuf, 0x30);
 
+                if (unitId == 0 || unitId == uint.MaxValue || ownerId == 0 || ownerId == uint.MaxValue || petType > 64) continue;
                 if (!playerIds.Contains(ownerId)) continue;
                 if (!monsterTxtById.TryGetValue(unitId, out var monTxt) || monTxt != txtFileNo) continue;
-                if (nextPtr != 0 && !IsLikelyHeapPointer(nextPtr)) continue;
+                if (nextPtr != 0)
+                {
+                    if (nextPtr == targetPtr || !IsLikelyHeapPointer(nextPtr)) continue;
+                    if (!TryReadBytes(new IntPtr((long)nextPtr), nextBuf, nextBuf.Length)) continue;
+                    var nextPetType = BitConverter.ToUInt32(nextBuf, 0x04);
+                    var nextUnitId = BitConverter.ToUInt32(nextBuf, 0x08);
+                    var nextOwnerId = BitConverter.ToUInt32(nextBuf, 0x0C);
+                    if (nextPetType > 64 || nextUnitId == 0 || nextUnitId == uint.MaxValue || nextOwnerId == 0 || nextOwnerId == uint.MaxValue) continue;
+                }
 
                 if (TryResolveModuleRva(rva, ".data scan Pets", out address))
                 {

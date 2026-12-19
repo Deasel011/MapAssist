@@ -24,7 +24,9 @@ namespace MapAssist.Types
                 using (ProcessContext processContext = GameManager.GetProcessContext())
                 {
                     MonsterData = processContext.Read<MonsterData>(Struct.pUnitData);
-                    MonsterStats = processContext.Read<MonStats>(MonsterData.pMonStats);
+                    MonsterStats = MonsterData.pMonStats != IntPtr.Zero
+                        ? processContext.Read<MonStats>(MonsterData.pMonStats)
+                        : default;
                     Immunities = GetImmunities();
                     StateList = GetStateList();
                 }

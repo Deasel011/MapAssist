@@ -130,14 +130,36 @@ namespace MapAssist.Helpers
             _lastGameProcess = process;
             _lastGameProcessId = _foregroundProcessId;
 
-            if (!_UnitHashTableOffset.ContainsKey(process.Id)) _UnitHashTableOffset[process.Id] = IntPtr.Zero;
-            if (!_ExpansionCheckOffset.ContainsKey(process.Id)) _ExpansionCheckOffset[process.Id] = IntPtr.Zero;
-            if (!_GameNameOffset.ContainsKey(process.Id)) _GameNameOffset[process.Id] = IntPtr.Zero;
-            if (!_MenuDataOffset.ContainsKey(process.Id)) _MenuDataOffset[process.Id] = IntPtr.Zero;
-            if (!_RosterDataOffset.ContainsKey(process.Id)) _RosterDataOffset[process.Id] = IntPtr.Zero;
-            if (!_InteractedNpcOffset.ContainsKey(process.Id)) _InteractedNpcOffset[process.Id] = IntPtr.Zero;
-            if (!_LastHoverDataOffset.ContainsKey(process.Id)) _LastHoverDataOffset[process.Id] = IntPtr.Zero;
-            if (!_PetsOffsetOffset.ContainsKey(process.Id)) _PetsOffsetOffset[process.Id] = IntPtr.Zero;
+            EnsurePidEntries(process.Id);
+        }
+
+        private static void EnsurePidEntries(int pid)
+        {
+            if (pid == 0) return;
+            if (!_UnitHashTableOffset.ContainsKey(pid)) _UnitHashTableOffset[pid] = IntPtr.Zero;
+            if (!_ExpansionCheckOffset.ContainsKey(pid)) _ExpansionCheckOffset[pid] = IntPtr.Zero;
+            if (!_GameNameOffset.ContainsKey(pid)) _GameNameOffset[pid] = IntPtr.Zero;
+            if (!_MenuDataOffset.ContainsKey(pid)) _MenuDataOffset[pid] = IntPtr.Zero;
+            if (!_RosterDataOffset.ContainsKey(pid)) _RosterDataOffset[pid] = IntPtr.Zero;
+            if (!_InteractedNpcOffset.ContainsKey(pid)) _InteractedNpcOffset[pid] = IntPtr.Zero;
+            if (!_LastHoverDataOffset.ContainsKey(pid)) _LastHoverDataOffset[pid] = IntPtr.Zero;
+            if (!_PetsOffsetOffset.ContainsKey(pid)) _PetsOffsetOffset[pid] = IntPtr.Zero;
+        }
+
+        private static IntPtr GetOffsetOrPopulate(Dictionary<int, IntPtr> offsetMap)
+        {
+            var pid = _lastGameProcessId != 0 ? _lastGameProcessId : (_processContext != null ? _processContext.ProcessId : 0);
+            if (pid == 0) return IntPtr.Zero;
+
+            EnsurePidEntries(pid);
+            if (offsetMap[pid] != IntPtr.Zero)
+            {
+                return offsetMap[pid];
+            }
+
+            PopulateMissingOffsets();
+
+            return offsetMap.TryGetValue(pid, out var offset) ? offset : IntPtr.Zero;
         }
 
         public static ProcessContext GetProcessContext()
@@ -177,7 +199,13 @@ namespace MapAssist.Helpers
         {
             using (ProcessContext processContext = GetProcessContext())
             {
+                if (processContext == null)
+                {
+                    return new UnitHashTable { UnitTable = new IntPtr[128] };
+                }
+
                 var pid = processContext.ProcessId;
+                EnsurePidEntries(pid);
 
                 if (_UnitHashTableOffset[pid] == IntPtr.Zero)
                 {
@@ -193,110 +221,19 @@ namespace MapAssist.Helpers
             }
         }
 
-        public static IntPtr ExpansionCheckOffset
-        {
-            get
-            {
-                if (_ExpansionCheckOffset[_lastGameProcessId] != IntPtr.Zero)
-                {
-                    return _ExpansionCheckOffset[_lastGameProcessId];
-                }
+        public static IntPtr ExpansionCheckOffset => GetOffsetOrPopulate(_ExpansionCheckOffset);
 
-                PopulateMissingOffsets();
+        public static IntPtr GameNameOffset => GetOffsetOrPopulate(_GameNameOffset);
 
-                return _ExpansionCheckOffset[_lastGameProcessId];
-            }
-        }
+        public static IntPtr MenuDataOffset => GetOffsetOrPopulate(_MenuDataOffset);
 
-        public static IntPtr GameNameOffset
-        {
-            get
-            {
-                if (_GameNameOffset[_lastGameProcessId] != IntPtr.Zero)
-                {
-                    return _GameNameOffset[_lastGameProcessId];
-                }
+        public static IntPtr RosterDataOffset => GetOffsetOrPopulate(_RosterDataOffset);
 
-                PopulateMissingOffsets();
+        public static IntPtr LastHoverDataOffset => GetOffsetOrPopulate(_LastHoverDataOffset);
 
-                return _GameNameOffset[_lastGameProcessId];
-            }
-        }
+        public static IntPtr InteractedNpcOffset => GetOffsetOrPopulate(_InteractedNpcOffset);
 
-        public static IntPtr MenuDataOffset
-        {
-            get
-            {
-                if (_MenuDataOffset[_lastGameProcessId] != IntPtr.Zero)
-                {
-                    return _MenuDataOffset[_lastGameProcessId];
-                }
-
-                PopulateMissingOffsets();
-
-                return _MenuDataOffset[_lastGameProcessId];
-            }
-        }
-
-        public static IntPtr RosterDataOffset
-        {
-            get
-            {
-                if (_RosterDataOffset[_lastGameProcessId] != IntPtr.Zero)
-                {
-                    return _RosterDataOffset[_lastGameProcessId];
-                }
-
-                PopulateMissingOffsets();
-
-                return _RosterDataOffset[_lastGameProcessId];
-            }
-        }
-
-        public static IntPtr LastHoverDataOffset
-        {
-            get
-            {
-                if (_LastHoverDataOffset[_lastGameProcessId] != IntPtr.Zero)
-                {
-                    return _LastHoverDataOffset[_lastGameProcessId];
-                }
-
-                PopulateMissingOffsets();
-
-                return _LastHoverDataOffset[_lastGameProcessId];
-            }
-        }
-
-        public static IntPtr InteractedNpcOffset
-        {
-            get
-            {
-                if (_InteractedNpcOffset[_lastGameProcessId] != IntPtr.Zero)
-                {
-                    return _InteractedNpcOffset[_lastGameProcessId];
-                }
-
-                PopulateMissingOffsets();
-
-                return _InteractedNpcOffset[_lastGameProcessId];
-            }
-        }
-
-        public static IntPtr PetsOffset
-        {
-            get
-            {
-                if (_PetsOffsetOffset[_lastGameProcessId] != IntPtr.Zero)
-                {
-                    return _PetsOffsetOffset[_lastGameProcessId];
-                }
-
-                PopulateMissingOffsets();
-
-                return _PetsOffsetOffset[_lastGameProcessId];
-            }
-        }
+        public static IntPtr PetsOffset => GetOffsetOrPopulate(_PetsOffsetOffset);
 
         private static void LogOffsetResult(string name, IntPtr address, IntPtr baseAddr, string source, bool logFailure)
         {
@@ -324,17 +261,18 @@ namespace MapAssist.Helpers
                 if (processContext == null) return;
 
                 var pid = processContext.ProcessId;
+                EnsurePidEntries(pid);
                 var now = DateTime.UtcNow;
                 var isFirstScan = !_loggedInitialOffsetScan.Contains(pid);
 
-                // 1. Apply known version-keyed static RVAs immediately (instant, no module read needed).
+                // 1. Apply known version/PE-keyed static RVAs immediately (instant, no full module scan needed).
                 if (_UnitHashTableOffset[pid] == IntPtr.Zero)
                 {
                     var addr = processContext.GetStaticUnitHashtableOffset();
                     if (addr != IntPtr.Zero)
                     {
                         _UnitHashTableOffset[pid] = addr;
-                        LogOffsetResult(nameof(_UnitHashTableOffset), addr, processContext.BaseAddr, $"static {processContext.FileVersion}", false);
+                        LogOffsetResult(nameof(_UnitHashTableOffset), addr, processContext.BaseAddr, $"static {processContext.VersionLabel}", false);
                     }
                 }
 
@@ -344,7 +282,7 @@ namespace MapAssist.Helpers
                     if (addr != IntPtr.Zero)
                     {
                         _MenuDataOffset[pid] = addr;
-                        LogOffsetResult(nameof(_MenuDataOffset), addr, processContext.BaseAddr, $"static {processContext.FileVersion}", false);
+                        LogOffsetResult(nameof(_MenuDataOffset), addr, processContext.BaseAddr, $"static {processContext.VersionLabel}", false);
                     }
                 }
 
@@ -354,7 +292,7 @@ namespace MapAssist.Helpers
                     if (addr != IntPtr.Zero)
                     {
                         _RosterDataOffset[pid] = addr;
-                        LogOffsetResult(nameof(_RosterDataOffset), addr, processContext.BaseAddr, $"static {processContext.FileVersion}", false);
+                        LogOffsetResult(nameof(_RosterDataOffset), addr, processContext.BaseAddr, $"static {processContext.VersionLabel}", false);
                     }
                 }
 

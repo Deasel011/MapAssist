@@ -59,6 +59,8 @@ namespace MapAssist.Types
                 {
                     using (ProcessContext processContext = GameManager.GetProcessContext())
                     {
+                        if (processContext == null) return false;
+
                         var expansionCharacter = true;
                         var expansionOffset = GameManager.ExpansionCheckOffset;
                         if (expansionOffset != IntPtr.Zero)
@@ -94,8 +96,8 @@ namespace MapAssist.Types
         public float MaxLife => Stats.TryGetValue(Types.Stats.Stat.MaxLife, out var val) && Types.Stats.StatShifts.TryGetValue(Types.Stats.Stat.Life, out var shift) ? val >> shift : 0;
         public float Mana => Stats.TryGetValue(Types.Stats.Stat.Mana, out var val) && Types.Stats.StatShifts.TryGetValue(Types.Stats.Stat.Life, out var shift) ? val >> shift : 0;
         public float MaxMana => Stats.TryGetValue(Types.Stats.Stat.MaxMana, out var val) && Types.Stats.StatShifts.TryGetValue(Types.Stats.Stat.Life, out var shift) ? val >> shift : 0;
-        public float LifePercentage => 100f * Life / MaxLife;
-        public float ManaPercentage => 100f * Mana / MaxMana;
+        public float LifePercentage => MaxLife > 0 ? 100f * Life / MaxLife : 0f;
+        public float ManaPercentage => MaxMana > 0 ? 100f * Mana / MaxMana : 0f;
         public int Level => Stats.TryGetValue(Types.Stats.Stat.Level, out var lvl) ? lvl : 0;
 
         public long Experience
@@ -114,12 +116,12 @@ namespace MapAssist.Types
             {
                 if (Level > 0)
                 {
-                    if (Level == 99) return 100f;
+                    if (Level >= PlayerLevelsExp.Length) return 100f;
 
                     var numer = Experience - PlayerLevelsExp[Level - 1];
                     var denom = PlayerLevelsExp[Level] - PlayerLevelsExp[Level - 1];
 
-                    return 100f * numer / denom;
+                    return denom > 0 ? 100f * numer / denom : 0f;
                 }
 
                 return 0;
