@@ -46,9 +46,19 @@ namespace MapAssist.Helpers
                 _currentProcessId = processContext.ProcessId;
                 IntPtr currentWindowHandle = GameManager.MainWindowHandle;
 
-                MenuData menuData = processContext.Read<Structs.MenuData>(GameManager.MenuDataOffset);
-                HoverData lastHoverData = processContext.Read<Structs.HoverData>(GameManager.LastHoverDataOffset);
-                var lastNpcInteracted = (Npc)processContext.Read<ushort>(GameManager.InteractedNpcOffset);
+                var menuDataOffset = GameManager.MenuDataOffset;
+                if (menuDataOffset == IntPtr.Zero)
+                {
+                    return null;
+                }
+
+                MenuData menuData = processContext.Read<Structs.MenuData>(menuDataOffset);
+                HoverData lastHoverData = GameManager.LastHoverDataOffset != IntPtr.Zero
+                    ? processContext.Read<Structs.HoverData>(GameManager.LastHoverDataOffset)
+                    : default;
+                var lastNpcInteracted = GameManager.InteractedNpcOffset != IntPtr.Zero
+                    ? (Npc)processContext.Read<ushort>(GameManager.InteractedNpcOffset)
+                    : Npc.Unknown;
                 var rosterData = new Roster(GameManager.RosterDataOffset);
                 var pets = new Pets(GameManager.PetsOffset);
 
@@ -83,7 +93,23 @@ namespace MapAssist.Helpers
                 }
 
                 UnitPlayer[] rawPlayerUnits = GetUnits<UnitPlayer>(UnitType.Player).Select(x => x.Update()).Where(x => x != null).ToArray();
-                UnitPlayer playerUnit = rawPlayerUnits.FirstOrDefault(x => x.IsPlayer && x.IsPlayerUnit);
+                UnitPlayer[] activePlayers = rawPlayerUnits.Where(x => x.IsPlayer && x.Struct.Mode != 0 && x.Struct.Mode != 17).ToArray();
+                UnitPlayer[] livingPlayers = activePlayers.Where(x => !x.Struct.isCorpse).ToArray();
+                if (livingPlayers.Length == 0 && activePlayers.Length > 0)
+                {
+                    livingPlayers = activePlayers;
+                }
+                UnitPlayer playerUnit = livingPlayers.FirstOrDefault(x => x.IsPlayerUnit);
+
+                if (playerUnit == null && rosterData.List.Count > 0 && rosterData.List[0].UnitId != uint.MaxValue)
+                {
+                    playerUnit = livingPlayers.FirstOrDefault(x => x.UnitId == rosterData.List[0].UnitId);
+                }
+
+                if (playerUnit == null && livingPlayers.Length == 1 && livingPlayers[0].Struct.pInventory != IntPtr.Zero)
+                {
+                    playerUnit = livingPlayers[0];
+                }
 
                 if (playerUnit == null)
                 {
@@ -97,7 +123,7 @@ namespace MapAssist.Helpers
                 PlayerUnits[_currentProcessId] = playerUnit;
 
                 var stashTabOrder = rawPlayerUnits
-                    .Where(o => o.StateList.Contains(State.SharedStash) || o.IsPlayer)
+                    .Where(o => (o.StateList != null && o.StateList.Contains(State.SharedStash)) || o.IsPlayer)
                     .OrderBy(o => o.Struct.UnkSortStashesBy)
                     .Select(o => o.UnitId).ToList();
 
@@ -271,7 +297,10 @@ namespace MapAssist.Helpers
                         cache[item.HashString] = item;
                     }
 
-                    item.IsPlayerOwned = rosterData.List[0].UnitId != uint.MaxValue && item.ItemData.dwOwnerID == rosterData.List[0].UnitId;
+                    var localOwnerId = (rosterData.List.Count > 0 && rosterData.List[0].UnitId != uint.MaxValue)
+                        ? rosterData.List[0].UnitId
+                        : playerUnit.UnitId;
+                    item.IsPlayerOwned = localOwnerId != uint.MaxValue && item.ItemData.dwOwnerID == localOwnerId;
 
                     if (Items.ItemUnitIdsToSkip[_currentProcessId].Contains(item.UnitId)) continue;
 
@@ -283,7 +312,7 @@ namespace MapAssist.Helpers
 
                     if (item.UnitId == uint.MaxValue) continue;
 
-                    item.IsPlayerOwned = rosterData.List[0].UnitId != uint.MaxValue && item.ItemData.dwOwnerID == rosterData.List[0].UnitId;
+                    item.IsPlayerOwned = localOwnerId != uint.MaxValue && item.ItemData.dwOwnerID == localOwnerId;
 
                     if (item.IsInStore)
                     {
@@ -333,7 +362,7 @@ namespace MapAssist.Helpers
 
                 // Belt items
                 UnitItem belt = allItems.FirstOrDefault(x => x.IsPlayerOwned && x.ItemModeMapped == ItemModeMapped.Player && x.ItemData.BodyLoc == BodyLoc.BELT);
-                UnitItem[] beltItems = allItems.Where(x => rosterData.List[0].UnitId != uint.MaxValue && x.ItemModeMapped == ItemModeMapped.Belt).ToArray();
+                UnitItem[] beltItems = allItems.Where(x => rosterData.List.Count > 0 && rosterData.List[0].UnitId != uint.MaxValue && x.ItemModeMapped == ItemModeMapped.Belt).ToArray();
 
                 var beltSize = belt == null ? 1 :
                     new Item[] { Item.Sash, Item.LightBelt }.Contains(belt.Item) ? 2 :
@@ -417,27 +446,30 @@ namespace MapAssist.Helpers
                     allUnits[castedSeenUnit.UnitId] = castedSeenUnit;
                 };
 
-                do
+                var guard = 0;
+                while (unit != null && guard++ < 256)
                 {
-                    if (saveToCache && cache.TryGetValue(unit.UnitId, out var seenUnit1) && seenUnit1 is T && !allUnits.ContainsKey(((T)seenUnit1).UnitId))
+                    if (unit.IsValidUnit)
                     {
-                        UseCachedUnit(seenUnit1);
-                    }
-                    //else if (saveToCache && cache.TryGetValue(unit.HashString, out var seenUnit2) && seenUnit2 is T && !allUnits.ContainsKey(((T)seenUnit2).UnitId))
-                    //{
-                    //    UseCachedUnit(seenUnit2);
-                    //}
-                    else if (unit.IsValidUnit && !allUnits.ContainsKey(unit.UnitId))
-                    {
-                        allUnits[unit.UnitId] = unit;
-
-                        if (saveToCache)
+                        if (saveToCache && cache.TryGetValue(unit.UnitId, out var seenUnit1) && seenUnit1 is T && !allUnits.ContainsKey(((T)seenUnit1).UnitId))
                         {
-                            cache[unit.UnitId] = unit;
-                            //cache[unit.HashString] = unit;
+                            UseCachedUnit(seenUnit1);
+                        }
+                        else if (!allUnits.ContainsKey(unit.UnitId))
+                        {
+                            allUnits[unit.UnitId] = unit;
+
+                            if (saveToCache)
+                            {
+                                cache[unit.UnitId] = unit;
+                            }
                         }
                     }
-                } while (unit.Struct.pListNext != IntPtr.Zero && (unit = CreateUnit(unit.Struct.pListNext)).IsValidUnit);
+
+                    IntPtr nextPtr = unit.Struct.pListNext;
+                    if (nextPtr == IntPtr.Zero || nextPtr == unit.PtrUnit) break;
+                    unit = CreateUnit(nextPtr);
+                }
             }
 
             return allUnits.Values.ToArray();

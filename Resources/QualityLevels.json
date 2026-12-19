@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "id": 2407,
     "key": "aegis",
@@ -6739,5 +6739,2126 @@
     "name": "Zweihander",
     "qlvl": 49,
     "tclass": "TC51"
+  },
+  {
+    "id": 2190,
+    "key": "d33",
+    "name": "Decoy Gidbinn",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2189,
+    "key": "g33",
+    "name": "The Gidbinn",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2191,
+    "key": "leg",
+    "name": "Wirt's Leg",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2193,
+    "key": "hdm",
+    "name": "Horadric Malus",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2194,
+    "key": "hfh",
+    "name": "Hell Forge Hammer",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2195,
+    "key": "hst",
+    "name": "Horadric Staff",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2196,
+    "key": "msf",
+    "name": "Shaft of the Horadric Staff",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2131,
+    "key": "9gl",
+    "name": "Spiculum",
+    "qlvl": 46,
+    "tclass": "TC48"
+  },
+  {
+    "id": 1060,
+    "key": "qf1",
+    "name": "Khalim's Flail",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 1061,
+    "key": "qf2",
+    "name": "Khalim's Will",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20223,
+    "key": "7wh",
+    "name": "Legendary Mallet",
+    "qlvl": 82,
+    "tclass": "TC84"
+  },
+  {
+    "id": 21778,
+    "key": "ob5",
+    "name": "Jared's Stone",
+    "qlvl": 24,
+    "tclass": "TC24"
+  },
+  {
+    "id": 20337,
+    "key": "ci0",
+    "name": "Circlet",
+    "qlvl": 24,
+    "tclass": "TC24"
+  },
+  {
+    "id": 20340,
+    "key": "ci3",
+    "name": "Diadem",
+    "qlvl": 85,
+    "tclass": "TC87"
+  },
+  {
+    "id": 20367,
+    "key": "uow",
+    "name": "Aegis",
+    "qlvl": 79,
+    "tclass": "TC81"
+  },
+  {
+    "id": 20368,
+    "key": "uts",
+    "name": "Ward",
+    "qlvl": 84,
+    "tclass": "TC84"
+  },
+  {
+    "id": 21779,
+    "key": "pad",
+    "name": "Kurast Shield",
+    "qlvl": 74,
+    "tclass": "TC75"
+  },
+  {
+    "id": 27587,
+    "key": "wa1",
+    "name": "Old Book",
+    "qlvl": 4,
+    "tclass": "TC6"
+  },
+  {
+    "id": 27588,
+    "key": "wa2",
+    "name": "Tome",
+    "qlvl": 8,
+    "tclass": "TC9"
+  },
+  {
+    "id": 27589,
+    "key": "wa3",
+    "name": "Codex",
+    "qlvl": 16,
+    "tclass": "TC18"
+  },
+  {
+    "id": 27590,
+    "key": "wa4",
+    "name": "Compendium",
+    "qlvl": 20,
+    "tclass": "TC21"
+  },
+  {
+    "id": 27591,
+    "key": "wa5",
+    "name": "Grimoire",
+    "qlvl": 24,
+    "tclass": "TC24"
+  },
+  {
+    "id": 27592,
+    "key": "wa6",
+    "name": "Burnt Text",
+    "qlvl": 33,
+    "tclass": "TC33"
+  },
+  {
+    "id": 27593,
+    "key": "wa7",
+    "name": "Dark Tome",
+    "qlvl": 39,
+    "tclass": "TC39"
+  },
+  {
+    "id": 27594,
+    "key": "wa8",
+    "name": "Dark Codex",
+    "qlvl": 45,
+    "tclass": "TC45"
+  },
+  {
+    "id": 27595,
+    "key": "wa9",
+    "name": "Possessed Compendium",
+    "qlvl": 49,
+    "tclass": "TC51"
+  },
+  {
+    "id": 27596,
+    "key": "waa",
+    "name": "Possessed Grimoire",
+    "qlvl": 54,
+    "tclass": "TC54"
+  },
+  {
+    "id": 27597,
+    "key": "wab",
+    "name": "Forgotten Volume",
+    "qlvl": 59,
+    "tclass": "TC60"
+  },
+  {
+    "id": 27598,
+    "key": "wac",
+    "name": "Occult Tome",
+    "qlvl": 67,
+    "tclass": "TC69"
+  },
+  {
+    "id": 27599,
+    "key": "wad",
+    "name": "Occult Codex",
+    "qlvl": 66,
+    "tclass": "TC66"
+  },
+  {
+    "id": 27600,
+    "key": "wae",
+    "name": "Blasphemous Compendium",
+    "qlvl": 81,
+    "tclass": "TC81"
+  },
+  {
+    "id": 27601,
+    "key": "waf",
+    "name": "Blasphemous Grimoire",
+    "qlvl": 85,
+    "tclass": "TC87"
+  },
+  {
+    "id": 2198,
+    "key": "elx",
+    "name": "Elixir",
+    "qlvl": 21,
+    "tclass": "TC21"
+  },
+  {
+    "id": 0,
+    "key": "hpo",
+    "name": "Healing Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "mpo",
+    "name": "Mana Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "hpf",
+    "name": "Full Healing Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "mpf",
+    "name": "Full Mana Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2207,
+    "key": "vps",
+    "name": "Stamina Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2208,
+    "key": "yps",
+    "name": "Antidote Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2209,
+    "key": "rvs",
+    "name": "Rejuvenation Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2210,
+    "key": "rvl",
+    "name": "Full Rejuvenation Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2211,
+    "key": "wms",
+    "name": "Thawing Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2199,
+    "key": "tbk",
+    "name": "Tome of Town Portal",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2201,
+    "key": "ibk",
+    "name": "Tome of Identify",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2212,
+    "key": "amu",
+    "name": "Amulet",
+    "qlvl": 1,
+    "tclass": "TC3"
+  },
+  {
+    "id": 2213,
+    "key": "vip",
+    "name": "Top of the Horadric Staff",
+    "qlvl": 15,
+    "tclass": "TC15"
+  },
+  {
+    "id": 2214,
+    "key": "rin",
+    "name": "Ring",
+    "qlvl": 1,
+    "tclass": "TC3"
+  },
+  {
+    "id": 0,
+    "key": "gld",
+    "name": "Gold",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2216,
+    "key": "bks",
+    "name": "Scroll of Inifuss",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2217,
+    "key": "bkd",
+    "name": "Key to the Cairn Stones",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2218,
+    "key": "aqv",
+    "name": "Arrows",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2219,
+    "key": "tch",
+    "name": "Torch",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2220,
+    "key": "cqv",
+    "name": "Bolts",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2200,
+    "key": "tsc",
+    "name": "Scroll of Town Portal",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2202,
+    "key": "isc",
+    "name": "Scroll of Identify",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20687,
+    "key": "hrt",
+    "name": "Heart",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20686,
+    "key": "brz",
+    "name": "Brain",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20685,
+    "key": "jaw",
+    "name": "Jawbone",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20684,
+    "key": "eyz",
+    "name": "Eye",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20683,
+    "key": "hrn",
+    "name": "Horn",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20682,
+    "key": "tal",
+    "name": "Tail",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20681,
+    "key": "flg",
+    "name": "Flag",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20680,
+    "key": "fng",
+    "name": "Fang",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20679,
+    "key": "qll",
+    "name": "Quill",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20678,
+    "key": "sol",
+    "name": "Soul",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20677,
+    "key": "scz",
+    "name": "Scalp",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20676,
+    "key": "spe",
+    "name": "Spleen",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2222,
+    "key": "key",
+    "name": "Key",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2223,
+    "key": "luv",
+    "name": "The Black Tower Key",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "xyz",
+    "name": "Potion of Life",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2227,
+    "key": "j34",
+    "name": "A Jade Figurine",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2228,
+    "key": "g34",
+    "name": "The Golden Bird",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2229,
+    "key": "bbb",
+    "name": "Lam Esen's Tome",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2231,
+    "key": "box",
+    "name": "Horadric Cube",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2232,
+    "key": "tr1",
+    "name": "Horadric Scroll",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2233,
+    "key": "mss",
+    "name": "Mephisto's Soulstone",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "ass",
+    "name": "Book of Skill",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 1064,
+    "key": "qey",
+    "name": "Khalim's Eye",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 1066,
+    "key": "qhr",
+    "name": "Khalim's Heart",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 1065,
+    "key": "qbr",
+    "name": "Khalim's Brain",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2235,
+    "key": "ear",
+    "name": "Ear",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2236,
+    "key": "gcv",
+    "name": "Chipped Amethyst",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2237,
+    "key": "gfv",
+    "name": "Flawed Amethyst",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2238,
+    "key": "gsv",
+    "name": "Amethyst",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2239,
+    "key": "gzv",
+    "name": "Flawless Amethyst",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2240,
+    "key": "gpv",
+    "name": "Perfect Amethyst",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2241,
+    "key": "gcy",
+    "name": "Chipped Topaz",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2242,
+    "key": "gfy",
+    "name": "Flawed Topaz",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2243,
+    "key": "gsy",
+    "name": "Topaz",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2244,
+    "key": "gly",
+    "name": "Flawless Topaz",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2245,
+    "key": "gpy",
+    "name": "Perfect Topaz",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2246,
+    "key": "gcb",
+    "name": "Chipped Sapphire",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2247,
+    "key": "gfb",
+    "name": "Flawed Sapphire",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "gsb",
+    "name": "Sapphire",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2249,
+    "key": "glb",
+    "name": "Flawless Sapphire",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2250,
+    "key": "gpb",
+    "name": "Perfect Sapphire",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2251,
+    "key": "gcg",
+    "name": "Chipped Emerald",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2252,
+    "key": "gfg",
+    "name": "Flawed Emerald",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "gsg",
+    "name": "Emerald",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2253,
+    "key": "glg",
+    "name": "Flawless Emerald",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2255,
+    "key": "gpg",
+    "name": "Perfect Emerald",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2256,
+    "key": "gcr",
+    "name": "Chipped Ruby",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2257,
+    "key": "gfr",
+    "name": "Flawed Ruby",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "gsr",
+    "name": "Ruby",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2259,
+    "key": "glr",
+    "name": "Flawless Ruby",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2260,
+    "key": "gpr",
+    "name": "Perfect Ruby",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2261,
+    "key": "gcw",
+    "name": "Chipped Diamond",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2262,
+    "key": "gfw",
+    "name": "Flawed Diamond",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "gsw",
+    "name": "Diamond",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2264,
+    "key": "glw",
+    "name": "Flawless Diamond",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2265,
+    "key": "gpw",
+    "name": "Perfect Diamond",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2266,
+    "key": "hp1",
+    "name": "Minor Healing Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2267,
+    "key": "hp2",
+    "name": "Light Healing Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2268,
+    "key": "hp3",
+    "name": "Healing Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2269,
+    "key": "hp4",
+    "name": "Greater Healing Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2270,
+    "key": "hp5",
+    "name": "Super Healing Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2271,
+    "key": "mp1",
+    "name": "Minor Mana Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2272,
+    "key": "mp2",
+    "name": "Light Mana Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2273,
+    "key": "mp3",
+    "name": "Mana Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2274,
+    "key": "mp4",
+    "name": "Greater Mana Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2275,
+    "key": "mp5",
+    "name": "Super Mana Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2277,
+    "key": "skc",
+    "name": "Chipped Skull",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2278,
+    "key": "skf",
+    "name": "Flawed Skull",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2279,
+    "key": "sku",
+    "name": "Skull",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2280,
+    "key": "skl",
+    "name": "Flawless Skull",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2281,
+    "key": "skz",
+    "name": "Perfect Skull",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20434,
+    "key": "hrb",
+    "name": "Herb",
+    "qlvl": 3,
+    "tclass": "TC3"
+  },
+  {
+    "id": 0,
+    "key": "rps",
+    "name": "Small Red Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "rpl",
+    "name": "Large Red Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "bps",
+    "name": "Small Blue Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "bpl",
+    "name": "Large Blue Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20472,
+    "key": "r01",
+    "name": "El Rune",
+    "qlvl": 11,
+    "tclass": "TC12"
+  },
+  {
+    "id": 20471,
+    "key": "r02",
+    "name": "Eld Rune",
+    "qlvl": 11,
+    "tclass": "TC12"
+  },
+  {
+    "id": 20470,
+    "key": "r03",
+    "name": "Tir Rune",
+    "qlvl": 13,
+    "tclass": "TC15"
+  },
+  {
+    "id": 20469,
+    "key": "r04",
+    "name": "Nef Rune",
+    "qlvl": 13,
+    "tclass": "TC15"
+  },
+  {
+    "id": 20468,
+    "key": "r05",
+    "name": "Eth Rune",
+    "qlvl": 15,
+    "tclass": "TC15"
+  },
+  {
+    "id": 20467,
+    "key": "r06",
+    "name": "Ith Rune",
+    "qlvl": 15,
+    "tclass": "TC15"
+  },
+  {
+    "id": 20466,
+    "key": "r07",
+    "name": "Tal Rune",
+    "qlvl": 17,
+    "tclass": "TC18"
+  },
+  {
+    "id": 20465,
+    "key": "r08",
+    "name": "Ral Rune",
+    "qlvl": 19,
+    "tclass": "TC21"
+  },
+  {
+    "id": 20464,
+    "key": "r09",
+    "name": "Ort Rune",
+    "qlvl": 21,
+    "tclass": "TC21"
+  },
+  {
+    "id": 20463,
+    "key": "r10",
+    "name": "Thul Rune",
+    "qlvl": 23,
+    "tclass": "TC24"
+  },
+  {
+    "id": 20462,
+    "key": "r11",
+    "name": "Amn Rune",
+    "qlvl": 25,
+    "tclass": "TC27"
+  },
+  {
+    "id": 20461,
+    "key": "r12",
+    "name": "Sol Rune",
+    "qlvl": 27,
+    "tclass": "TC27"
+  },
+  {
+    "id": 10904,
+    "key": "r13",
+    "name": "Shael Rune",
+    "qlvl": 29,
+    "tclass": "TC30"
+  },
+  {
+    "id": 20459,
+    "key": "r14",
+    "name": "Dol Rune",
+    "qlvl": 31,
+    "tclass": "TC33"
+  },
+  {
+    "id": 20458,
+    "key": "r15",
+    "name": "Hel Rune",
+    "qlvl": 33,
+    "tclass": "TC33"
+  },
+  {
+    "id": 10902,
+    "key": "r16",
+    "name": "Io Rune",
+    "qlvl": 35,
+    "tclass": "TC36"
+  },
+  {
+    "id": 20456,
+    "key": "r17",
+    "name": "Lum Rune",
+    "qlvl": 37,
+    "tclass": "TC39"
+  },
+  {
+    "id": 20455,
+    "key": "r18",
+    "name": "Ko Rune",
+    "qlvl": 39,
+    "tclass": "TC39"
+  },
+  {
+    "id": 20454,
+    "key": "r19",
+    "name": "Fal Rune",
+    "qlvl": 41,
+    "tclass": "TC42"
+  },
+  {
+    "id": 20453,
+    "key": "r20",
+    "name": "Lem Rune",
+    "qlvl": 43,
+    "tclass": "TC45"
+  },
+  {
+    "id": 20452,
+    "key": "r21",
+    "name": "Pul Rune",
+    "qlvl": 45,
+    "tclass": "TC45"
+  },
+  {
+    "id": 20451,
+    "key": "r22",
+    "name": "Um Rune",
+    "qlvl": 47,
+    "tclass": "TC48"
+  },
+  {
+    "id": 20450,
+    "key": "r23",
+    "name": "Mal Rune",
+    "qlvl": 49,
+    "tclass": "TC51"
+  },
+  {
+    "id": 20449,
+    "key": "r24",
+    "name": "Ist Rune",
+    "qlvl": 51,
+    "tclass": "TC51"
+  },
+  {
+    "id": 20448,
+    "key": "r25",
+    "name": "Gul Rune",
+    "qlvl": 53,
+    "tclass": "TC54"
+  },
+  {
+    "id": 20447,
+    "key": "r26",
+    "name": "Vex Rune",
+    "qlvl": 55,
+    "tclass": "TC57"
+  },
+  {
+    "id": 20446,
+    "key": "r27",
+    "name": "Ohm Rune",
+    "qlvl": 57,
+    "tclass": "TC57"
+  },
+  {
+    "id": 20445,
+    "key": "r28",
+    "name": "Lo Rune",
+    "qlvl": 59,
+    "tclass": "TC60"
+  },
+  {
+    "id": 20444,
+    "key": "r29",
+    "name": "Sur Rune",
+    "qlvl": 61,
+    "tclass": "TC63"
+  },
+  {
+    "id": 20443,
+    "key": "r30",
+    "name": "Ber Rune",
+    "qlvl": 63,
+    "tclass": "TC63"
+  },
+  {
+    "id": 10906,
+    "key": "r31",
+    "name": "Jah Rune",
+    "qlvl": 65,
+    "tclass": "TC66"
+  },
+  {
+    "id": 20441,
+    "key": "r32",
+    "name": "Cham Rune",
+    "qlvl": 67,
+    "tclass": "TC69"
+  },
+  {
+    "id": 20440,
+    "key": "r33",
+    "name": "Zod Rune",
+    "qlvl": 69,
+    "tclass": "TC69"
+  },
+  {
+    "id": 20433,
+    "key": "jew",
+    "name": "Jewel",
+    "qlvl": 1,
+    "tclass": "TC3"
+  },
+  {
+    "id": 0,
+    "key": "ice",
+    "name": "Malah's Potion",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 21805,
+    "key": "0sc",
+    "name": "Scroll of Knowledge",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "tr2",
+    "name": "Scroll of Resistance",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11146,
+    "key": "pk1",
+    "name": "Key of Terror",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11147,
+    "key": "pk2",
+    "name": "Key of Hate",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11148,
+    "key": "pk3",
+    "name": "Key of Destruction",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11149,
+    "key": "dhn",
+    "name": "Diablo's Horn",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11150,
+    "key": "bey",
+    "name": "Baal's Eye",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11151,
+    "key": "mbr",
+    "name": "Mephisto's Brain",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 0,
+    "key": "toa",
+    "name": "Token of Absolution",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11164,
+    "key": "tes",
+    "name": "Twisted Essence of Suffering",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11165,
+    "key": "ceh",
+    "name": "Charged Essence of Hatred",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11166,
+    "key": "bet",
+    "name": "Burning Essence of Terror",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11167,
+    "key": "fed",
+    "name": "Festering Essence of Destruction",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 11152,
+    "key": "std",
+    "name": "Standard of Heroes",
+    "qlvl": 90,
+    "tclass": "TC90"
+  },
+  {
+    "id": 0,
+    "key": "xa1",
+    "name": "Western Worldstone Shard",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 0,
+    "key": "xa2",
+    "name": "Eastern Worldstone Shard",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 0,
+    "key": "xa3",
+    "name": "Southern Worldstone Shard",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 0,
+    "key": "xa4",
+    "name": "Deep Worldstone Shard",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 0,
+    "key": "xa5",
+    "name": "Northern Worldstone Shard",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 27609,
+    "key": "ua1",
+    "name": "Talic's Anguish",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 27610,
+    "key": "ua2",
+    "name": "Korlic's Pain",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 27611,
+    "key": "ua3",
+    "name": "Madawc's Ire",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 27612,
+    "key": "ua4",
+    "name": "Bul-Kathos' Nightmare",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 27613,
+    "key": "ua5",
+    "name": "Worusk's End",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 27617,
+    "key": "um1",
+    "name": "Defender's Fire",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 27619,
+    "key": "um2",
+    "name": "Defender's Bile",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 27614,
+    "key": "um3",
+    "name": "Protector's Frost",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 27618,
+    "key": "um4",
+    "name": "Protector's Stone",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 27616,
+    "key": "um5",
+    "name": "Guardian's Thunder",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 27615,
+    "key": "um6",
+    "name": "Guardian's Light",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 20433,
+    "key": "cjw",
+    "name": "Jewel",
+    "qlvl": 1,
+    "tclass": "TC3"
+  },
+  {
+    "id": 20437,
+    "key": "cs2",
+    "name": "Grand Charm",
+    "qlvl": 1,
+    "tclass": "TC3"
+  },
+  {
+    "id": 2691,
+    "key": "Nokozan Relic",
+    "name": "Nokozan Relic",
+    "qlvl": 14,
+    "tclass": "TC15"
+  },
+  {
+    "id": 2692,
+    "key": "The Eye of Etlich",
+    "name": "The Eye of Etlich",
+    "qlvl": 20,
+    "tclass": "TC21"
+  },
+  {
+    "id": 2693,
+    "key": "The Mahim-Oak Curio",
+    "name": "The Mahim-Oak Curio",
+    "qlvl": 34,
+    "tclass": "TC36"
+  },
+  {
+    "id": 2694,
+    "key": "Nagelring",
+    "name": "Nagelring",
+    "qlvl": 10,
+    "tclass": "TC12"
+  },
+  {
+    "id": 2695,
+    "key": "Manald Heal",
+    "name": "Manald Heal",
+    "qlvl": 20,
+    "tclass": "TC21"
+  },
+  {
+    "id": 2701,
+    "key": "The Stone of Jordan",
+    "name": "The Stone of Jordan",
+    "qlvl": 39,
+    "tclass": "TC39"
+  },
+  {
+    "id": 2697,
+    "key": "Amulet of the Viper",
+    "name": "Amulet of the Viper",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2698,
+    "key": "Staff of Kings",
+    "name": "Staff of Kings",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2699,
+    "key": "Horadric Staff",
+    "name": "Horadric Staff",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 2700,
+    "key": "Hell Forge Hammer",
+    "name": "Hell Forge Hammer",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 1062,
+    "key": "KhalimFlail",
+    "name": "Khalim's Flail",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 1063,
+    "key": "SuperKhalimFlail",
+    "name": "Khalim's Will",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 21659,
+    "key": "The Minataur",
+    "name": "The Minotaur",
+    "qlvl": 53,
+    "tclass": "TC54"
+  },
+  {
+    "id": 21657,
+    "key": "Zakarum's Hand",
+    "name": "Zakarum's Hand",
+    "qlvl": 45,
+    "tclass": "TC45"
+  },
+  {
+    "id": 21656,
+    "key": "Baezil's Vortex",
+    "name": "Baezil's Vortex",
+    "qlvl": 53,
+    "tclass": "TC54"
+  },
+  {
+    "id": 21654,
+    "key": "The Atlantian",
+    "name": "The Atlantean",
+    "qlvl": 50,
+    "tclass": "TC51"
+  },
+  {
+    "id": 21653,
+    "key": "Endlesshail",
+    "name": "Endlesshail",
+    "qlvl": 44,
+    "tclass": "TC45"
+  },
+  {
+    "id": 21632,
+    "key": "Guardian Angel",
+    "name": "Guardian Angel",
+    "qlvl": 53,
+    "tclass": "TC54"
+  },
+  {
+    "id": 21631,
+    "key": "Que-Hegan's Wisdon",
+    "name": "Que-Hegan's Wisdom",
+    "qlvl": 59,
+    "tclass": "TC60"
+  },
+  {
+    "id": 21630,
+    "key": "Mosers Blessed Circle",
+    "name": "Moser's Blessed Circle",
+    "qlvl": 39,
+    "tclass": "TC39"
+  },
+  {
+    "id": 21629,
+    "key": "Kerke's Sanctuary",
+    "name": "Gerke's Sanctuary",
+    "qlvl": 52,
+    "tclass": "TC54"
+  },
+  {
+    "id": 21628,
+    "key": "Lance Guard",
+    "name": "Lance Guard",
+    "qlvl": 43,
+    "tclass": "TC45"
+  },
+  {
+    "id": 21828,
+    "key": "Constricting Ring",
+    "name": "Constricting Ring",
+    "qlvl": 95,
+    "tclass": "TC96"
+  },
+  {
+    "id": 21617,
+    "key": "Bul Katho's Wedding Band",
+    "name": "Bul-Kathos' Wedding Band",
+    "qlvl": 66,
+    "tclass": "TC66"
+  },
+  {
+    "id": 21616,
+    "key": "The Cat's Eye",
+    "name": "The Cat's Eye",
+    "qlvl": 58,
+    "tclass": "TC60"
+  },
+  {
+    "id": 21615,
+    "key": "The Rising Sun",
+    "name": "The Rising Sun",
+    "qlvl": 73,
+    "tclass": "TC75"
+  },
+  {
+    "id": 21614,
+    "key": "Crescent Moon",
+    "name": "Crescent Moon",
+    "qlvl": 58,
+    "tclass": "TC60"
+  },
+  {
+    "id": 21613,
+    "key": "Mara's Kaleidoscope",
+    "name": "Mara's Kaleidoscope",
+    "qlvl": 80,
+    "tclass": "TC81"
+  },
+  {
+    "id": 21612,
+    "key": "Atma's Scarab",
+    "name": "Atma's Scarab",
+    "qlvl": 60,
+    "tclass": "TC60"
+  },
+  {
+    "id": 21611,
+    "key": "Dwarf Star",
+    "name": "Dwarf Star",
+    "qlvl": 53,
+    "tclass": "TC54"
+  },
+  {
+    "id": 21610,
+    "key": "Raven Frost",
+    "name": "Raven Frost",
+    "qlvl": 53,
+    "tclass": "TC54"
+  },
+  {
+    "id": 21609,
+    "key": "Highlord's Wrath",
+    "name": "Highlord's Wrath",
+    "qlvl": 73,
+    "tclass": "TC75"
+  },
+  {
+    "id": 21608,
+    "key": "Saracen's Chance",
+    "name": "Saracen's Chance",
+    "qlvl": 55,
+    "tclass": "TC57"
+  },
+  {
+    "id": 21650,
+    "key": "Deaths's Web",
+    "name": "Death's Web",
+    "qlvl": 74,
+    "tclass": "TC75"
+  },
+  {
+    "id": 21462,
+    "key": "Nature's Peace",
+    "name": "Nature's Peace",
+    "qlvl": 77,
+    "tclass": "TC78"
+  },
+  {
+    "id": 21464,
+    "key": "Seraph's Hymn",
+    "name": "Seraph's Hymn",
+    "qlvl": 73,
+    "tclass": "TC75"
+  },
+  {
+    "id": 21417,
+    "key": "Wisp",
+    "name": "Wisp Projector",
+    "qlvl": 84,
+    "tclass": "TC84"
+  },
+  {
+    "id": 21641,
+    "key": "Ethereal Edge",
+    "name": "Ethereal Edge",
+    "qlvl": 82,
+    "tclass": "TC84"
+  },
+  {
+    "id": 21638,
+    "key": "Widowmaker",
+    "name": "Widowmaker",
+    "qlvl": 73,
+    "tclass": "TC75"
+  },
+  {
+    "id": 21561,
+    "key": "Darkfear",
+    "name": "Darkfear",
+    "qlvl": 0,
+    "tclass": ""
+  },
+  {
+    "id": 21619,
+    "key": "Metalgrid",
+    "name": "Metalgrid",
+    "qlvl": 85,
+    "tclass": "TC87"
+  },
+  {
+    "id": 21597,
+    "key": "Carrion Wind",
+    "name": "Carrion Wind",
+    "qlvl": 68,
+    "tclass": "TC69"
+  },
+  {
+    "id": 21565,
+    "key": "Rainbow Facet",
+    "name": "Rainbow Facet",
+    "qlvl": 85,
+    "tclass": "TC87"
+  },
+  {
+    "id": 27345,
+    "key": "Cold Rupture",
+    "name": "Cold Rupture",
+    "qlvl": 69,
+    "tclass": "TC69"
+  },
+  {
+    "id": 27346,
+    "key": "Flame Rift",
+    "name": "Flame Rift",
+    "qlvl": 69,
+    "tclass": "TC69"
+  },
+  {
+    "id": 27347,
+    "key": "Crack of the Heavens",
+    "name": "Crack of the Heavens",
+    "qlvl": 69,
+    "tclass": "TC69"
+  },
+  {
+    "id": 27348,
+    "key": "Rotting Fissure",
+    "name": "Rotting Fissure",
+    "qlvl": 69,
+    "tclass": "TC69"
+  },
+  {
+    "id": 27349,
+    "key": "Bone Break",
+    "name": "Bone Break",
+    "qlvl": 69,
+    "tclass": "TC69"
+  },
+  {
+    "id": 27350,
+    "key": "Black Cleft",
+    "name": "Black Cleft",
+    "qlvl": 69,
+    "tclass": "TC69"
+  },
+  {
+    "id": 27628,
+    "key": "Ars Al'Diablolos",
+    "name": "Ars Al'Diabolos",
+    "qlvl": 85,
+    "tclass": "TC87"
+  },
+  {
+    "id": 27629,
+    "key": "Ars Tor'Baalos",
+    "name": "Ars Tor'Baalos",
+    "qlvl": 85,
+    "tclass": "TC87"
+  },
+  {
+    "id": 27630,
+    "key": "Ars Dul'Mephistos",
+    "name": "Ars Dul'Mephistos",
+    "qlvl": 85,
+    "tclass": "TC87"
+  },
+  {
+    "id": 27631,
+    "key": "Measured Wrath",
+    "name": "Measured Wrath",
+    "qlvl": 58,
+    "tclass": "TC60"
+  },
+  {
+    "id": 27632,
+    "key": "Dreadfang",
+    "name": "Dreadfang",
+    "qlvl": 69,
+    "tclass": "TC69"
+  },
+  {
+    "id": 27633,
+    "key": "Wraithstep",
+    "name": "Wraithstep",
+    "qlvl": 73,
+    "tclass": "TC75"
+  },
+  {
+    "id": 27634,
+    "key": "Bloodpact Shard",
+    "name": "Bloodpact Shard",
+    "qlvl": 73,
+    "tclass": "TC75"
+  },
+  {
+    "id": 27635,
+    "key": "Sling",
+    "name": "Sling",
+    "qlvl": 58,
+    "tclass": "TC60"
+  },
+  {
+    "id": 27636,
+    "key": "Opalvein",
+    "name": "Opalvein",
+    "qlvl": 58,
+    "tclass": "TC60"
+  },
+  {
+    "id": 27637,
+    "key": "Entropy Locket",
+    "name": "Entropy Locket",
+    "qlvl": 60,
+    "tclass": "TC60"
+  },
+  {
+    "id": 27638,
+    "key": "Gheed's Wager",
+    "name": "Gheed's Wager",
+    "qlvl": 79,
+    "tclass": "TC81"
+  },
+  {
+    "id": 27639,
+    "key": "Unique Warlock Helm",
+    "name": "Hellwarden's Will",
+    "qlvl": 55,
+    "tclass": "TC57"
+  },
+  {
+    "id": 27906,
+    "key": "Defender's Bile",
+    "name": "Defender's Bile",
+    "qlvl": 110,
+    "tclass": "TC111"
+  },
+  {
+    "id": 27907,
+    "key": "Guardian's Thunder",
+    "name": "Guardian's Thunder",
+    "qlvl": 110,
+    "tclass": "TC111"
+  },
+  {
+    "id": 27908,
+    "key": "Protector's Frost",
+    "name": "Protector's Frost",
+    "qlvl": 110,
+    "tclass": "TC111"
+  },
+  {
+    "id": 27909,
+    "key": "Defender's Fire",
+    "name": "Defender's Fire",
+    "qlvl": 110,
+    "tclass": "TC111"
+  },
+  {
+    "id": 27910,
+    "key": "Protector's Stone",
+    "name": "Protector's Stone",
+    "qlvl": 110,
+    "tclass": "TC111"
+  },
+  {
+    "id": 27911,
+    "key": "Guardian's Light",
+    "name": "Guardian's Light",
+    "qlvl": 110,
+    "tclass": "TC111"
+  },
+  {
+    "id": 28035,
+    "key": "PreCrafted Cold Rupture",
+    "name": "Latent Cold Rupture",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28036,
+    "key": "Crafted Cold Rupture",
+    "name": "Renewed Cold Rupture",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28037,
+    "key": "PreCrafted Flame Rift",
+    "name": "Latent Flame Rift",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28039,
+    "key": "PreCrafted Crack of the Heavens",
+    "name": "Latent Crack of the Heavens",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28041,
+    "key": "PreCrafted Rotting Fissure",
+    "name": "Latent Rotting Fissure",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28043,
+    "key": "PreCrafted Bone Break",
+    "name": "Latent Bone Break",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28045,
+    "key": "PreCrafted Black Cleft",
+    "name": "Latent Black Cleft",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28038,
+    "key": "Crafted Flame Rift",
+    "name": "Renewed Flame Rift",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28040,
+    "key": "Crafted Crack of the Heavens",
+    "name": "Renewed Crack of the Heavens",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28042,
+    "key": "Crafted Rotting Fissure",
+    "name": "Renewed Rotting Fissure",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28044,
+    "key": "Crafted Bone Break",
+    "name": "Renewed Bone Break",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 28046,
+    "key": "Crafted Black Cleft",
+    "name": "Renewed Black Cleft",
+    "qlvl": 75,
+    "tclass": "TC75"
+  },
+  {
+    "id": 10123,
+    "key": "Civerb's Icon",
+    "name": "Civerb's Icon",
+    "qlvl": 13,
+    "tclass": "TC15"
+  },
+  {
+    "id": 10134,
+    "key": "Iratha's Collar",
+    "name": "Iratha's Collar",
+    "qlvl": 21,
+    "tclass": "TC21"
+  },
+  {
+    "id": 10139,
+    "key": "Vidala's Snare",
+    "name": "Vidala's Snare",
+    "qlvl": 19,
+    "tclass": "TC21"
+  },
+  {
+    "id": 10148,
+    "key": "Cathan's Sigil",
+    "name": "Cathan's Sigil",
+    "qlvl": 15,
+    "tclass": "TC15"
+  },
+  {
+    "id": 10147,
+    "key": "Cathan's Seal",
+    "name": "Cathan's Seal",
+    "qlvl": 15,
+    "tclass": "TC15"
+  },
+  {
+    "id": 10155,
+    "key": "Tancred's Weird",
+    "name": "Tancred's Weird",
+    "qlvl": 27,
+    "tclass": "TC27"
+  },
+  {
+    "id": 10174,
+    "key": "Angelic Halo",
+    "name": "Angelic Halo",
+    "qlvl": 17,
+    "tclass": "TC18"
+  },
+  {
+    "id": 10175,
+    "key": "Angelic Wings",
+    "name": "Angelic Wings",
+    "qlvl": 17,
+    "tclass": "TC18"
+  },
+  {
+    "id": 10180,
+    "key": "Arcanna's Sign",
+    "name": "Arcanna's Sign",
+    "qlvl": 20,
+    "tclass": "TC21"
+  },
+  {
+    "id": 21817,
+    "key": "Tal Rasha's Adjudication",
+    "name": "Tal Rasha's Adjudication",
+    "qlvl": 26,
+    "tclass": "TC27"
+  },
+  {
+    "id": 21717,
+    "key": "Telling of Beads",
+    "name": "Telling of Beads",
+    "qlvl": 39,
+    "tclass": "TC39"
+  },
+  {
+    "id": 21826,
+    "key": "Haemosu's Adament",
+    "name": "Haemosu's Adamant",
+    "qlvl": 55,
+    "tclass": "TC57"
+  },
+  {
+    "id": 21821,
+    "key": "Hwanin's Seal",
+    "name": "Hwanin's Blessing",
+    "qlvl": 28,
+    "tclass": "TC30"
+  },
+  {
+    "id": 27389,
+    "key": "Warlord's Conquest",
+    "name": "Warlord's Conquest",
+    "qlvl": 100,
+    "tclass": "TC102"
+  },
+  {
+    "id": 27388,
+    "key": "Warlord's Lust",
+    "name": "Warlord's Lust",
+    "qlvl": 100,
+    "tclass": "TC102"
+  },
+  {
+    "id": 27390,
+    "key": "Warlord's Mantle",
+    "name": "Warlord's Mantle",
+    "qlvl": 100,
+    "tclass": "TC102"
+  },
+  {
+    "id": 27391,
+    "key": "Warlord's Crushers",
+    "name": "Warlord's Crushers",
+    "qlvl": 100,
+    "tclass": "TC102"
+  },
+  {
+    "id": 27392,
+    "key": "Warlord's Authority",
+    "name": "Warlord's Authority",
+    "qlvl": 100,
+    "tclass": "TC102"
+  },
+  {
+    "id": 27641,
+    "key": "Bane's Oathmaker",
+    "name": "Bane's Oathmaker",
+    "qlvl": 7,
+    "tclass": "TC9"
+  },
+  {
+    "id": 27642,
+    "key": "Bane's Wraithskin",
+    "name": "Bane's Wraithskin",
+    "qlvl": 7,
+    "tclass": "TC9"
+  },
+  {
+    "id": 27643,
+    "key": "Bane's Authority",
+    "name": "Bane's Authority",
+    "qlvl": 7,
+    "tclass": "TC9"
+  },
+  {
+    "id": 27644,
+    "key": "Horazon's Countenance",
+    "name": "Horazon's Countenance",
+    "qlvl": 40,
+    "tclass": "TC42"
+  },
+  {
+    "id": 27645,
+    "key": "Horazon's Dominion",
+    "name": "Horazon's Dominion",
+    "qlvl": 40,
+    "tclass": "TC42"
+  },
+  {
+    "id": 27646,
+    "key": "Horazon's Hold",
+    "name": "Horazon's Hold",
+    "qlvl": 40,
+    "tclass": "TC42"
+  },
+  {
+    "id": 27647,
+    "key": "Horazon's Legacy",
+    "name": "Horazon's Legacy",
+    "qlvl": 40,
+    "tclass": "TC42"
+  },
+  {
+    "id": 27648,
+    "key": "Horazon's Secrets",
+    "name": "Horazon's Secrets",
+    "qlvl": 40,
+    "tclass": "TC42"
   }
 ]

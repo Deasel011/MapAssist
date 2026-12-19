@@ -93,6 +93,12 @@ namespace MapAssist.Types
             { 568, Npc.InjuredBarbarian2 },
             { 569, Npc.InjuredBarbarian3 },
             { 711, Npc.DemonHole },
+            { 734, Npc.Horse },
+            { 737, Npc.Pig },
+            { 738, Npc.Seagull },
+            { 742, Npc.WarGoatman },
+            { 743, Npc.WarTainted },
+            { 744, Npc.WarDefiler },
         };
 
         public static List<Npc> Bosses = new List<Npc> {
@@ -108,6 +114,9 @@ namespace MapAssist.Types
             Npc.Lilith,
             Npc.UberDuriel,
             Npc.UberBaal,
+            Npc.ColossalTalic,
+            Npc.ColossalMadawc,
+            Npc.ColossalKorlic,
         };
 
         public static Dictionary<int, string> SuperUniques = ExcelDataLoader.Parse(Properties.Resources.SuperUniques).ToDictionary(x => int.Parse(x["hcIdx"]), x => x["Name"]);
@@ -849,8 +858,25 @@ namespace MapAssist.Types
         DarkLord3 = 731,
         Specter3 = 732,
         BurningSoul3 = 733,
-        Invalid,
-        Unknown,
+        Horse = 734, // Dummy
+        CowKing = 735,
+        DarkElder = 736,
+        Pig = 737, // Dummy
+        Seagull = 738, // Dummy
+        BerserkSlayer2 = 739,
+        FrenziedHellSpawn2 = 740,
+        InsaneHellSpawn2 = 741,
+        WarGoatman = 742, // Warlock summon
+        WarTainted = 743, // Warlock summon
+        WarDefiler = 744, // Warlock summon
+        ColossalTalic = 745,
+        ColossalMadawc = 746,
+        ColossalKorlic = 747,
+        DefenderSpirit = 748,
+        GuardianSpirit = 749,
+        ProtectorSpirit = 750,
+        Invalid = 0xFFFD,
+        Unknown = 0xFFFE,
         NpcNotApplicable = 0xFFFF
     }
 
@@ -883,6 +909,9 @@ namespace MapAssist.Types
             [Npc.Navi] = "navi",
             [Npc.Izual2] = "Izual",
             [Npc.BaalCrab] = "Baal",
+            [Npc.ColossalTalic] = "Ancient Barbarian 1",
+            [Npc.ColossalMadawc] = "Ancient Barbarian 2",
+            [Npc.ColossalKorlic] = "Ancient Barbarian 3",
         };
 
         public static readonly HashSet<Npc> _npcTownsfolk = new HashSet<Npc>()

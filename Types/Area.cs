@@ -144,11 +144,7 @@ namespace MapAssist.Types
         UndergroundPassageLevel2 = 14,
         UpperKurast = 81,
         ValleyOfSnakes = 45,
-        MapsAncientTemple = 137,
-        MapsDesecratedTemple = 138,
-        MapsFrigidPlateau = 139,
-        MapsInfernalTrial = 140,
-        MapsRuinedCitadel = 141,
+        ColossalSummit = 137,
     }
 
     public static class AreaExtensions
@@ -705,6 +701,10 @@ namespace MapAssist.Types
                 Text = "Tristram",
                 Level = new int[] { 0, 0, 83 }
             },
+            [Area.ColossalSummit] = new AreaLabel() {
+                Text = "ColossalSummit",
+                Level = new int[] { 37, 68, 87 }
+            },
         };
 
         private static readonly List<HashSet<Area>> _StitchedAreas = new List<HashSet<Area>>()
@@ -835,7 +835,7 @@ namespace MapAssist.Types
 
         public static bool IsValid(this Area area)
         {
-            return (uint)area >= 1 && (uint)area <= 136;
+            return (uint)area >= 1 && (uint)area <= 137;
         }
 
         public static bool RequiresStitching(this Area area)

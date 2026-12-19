@@ -27,6 +27,12 @@ AnsiConsole.MarkupLine("[bold green]D2MemScanner[/] - [bold yellow]v{0}[/]",
     typeof(Program).Assembly.GetName().Version);
 var d2rProcesses = Process.GetProcessesByName("D2R");
 AnsiConsole.MarkupLine($"Found [bold yellow]{d2rProcesses.Length}[/] Diablo II: Resurrected processes");
+if (d2rProcesses.Length == 0)
+{
+    AnsiConsole.MarkupLine("[bold red]No Diablo II: Resurrected process found. Please launch D2R first.[/]");
+    Environment.Exit(1);
+    return;
+}
 if (d2rProcesses.Length > 1)
 {
     AnsiConsole.MarkupLine("Multiple Diablo II: Resurrected processes found, please close all but one");
@@ -49,9 +55,8 @@ AnsiConsole.MarkupLine($"Found Diablo II: Resurrected process with PID [bold yel
 
 var res = AnsiConsole.Prompt(
     new SelectionPrompt<string>()
-        .AddChoices("GameName", "ExpansionCheck", "UnitHashTable", "MenuData", "RosterData", "InteractedNpc",
-            "LastHoverData", "PetsOffset", "TestAll")
-        .Title("Select a value to scan for")
+        .AddChoices("TestAll", "DataScan (UnitHashTable + Roster + Pets)", "GuidedMenuData (.data)", "GameName", "UnitHashTable (Legacy)", "MenuData (Legacy)")
+        .Title("Select a mode")
         .PageSize(8));
 
 switch (res)
@@ -59,96 +64,304 @@ switch (res)
     case "GameName":
         GetGameName(PID);
         break;
-    case "UnitHashTable":
+    case "UnitHashTable (Legacy)":
         GetUnitHashTable(PID);
         break;
-    case "TestAll":
+    case "DataScan (UnitHashTable + Roster + Pets)":
+        RunDataStructuralScan(PID);
         break;
-    case "MenuData":
+    case "GuidedMenuData (.data)":
+        RunGuidedMenuDataScan(PID);
+        break;
+    case "TestAll":
+        RunTestAll(PID);
+        break;
+    case "MenuData (Legacy)":
         GetMenuData(PID);
         break;
     default:
-        GetUnitHashTable(PID);
         break;
 }
 
+AnsiConsole.Prompt(new TextPrompt<string>("Press Enter to exit").AllowEmpty());
 
-using (var processContext = new ProcessContext(Process.GetProcessById(PID)))
+void RunTestAll(int pid1)
+{
+using (var processContext = new ProcessContext(Process.GetProcessById(pid1)))
 {
     GameManager.SetProcessContext(processContext);
-    
+
     var pid = processContext.ProcessId;
-    var buffer = processContext.Read<byte>(processContext.BaseAddr, processContext.ModuleSize);
+    AnsiConsole.MarkupLine($"D2R.exe version: [bold yellow]{processContext.VersionLabel}[/], base=0x{processContext.BaseAddr.ToInt64():X}, size=0x{processContext.ModuleSize:X}");
+    if (processContext.TryGetSectionRange(".data", out var dataVa, out var dataLen))
+    {
+        AnsiConsole.MarkupLine($".data section: 0x{dataVa:X} + 0x{dataLen:X}");
+    }
+
+    var dataBuf = processContext.ReadDataSectionMemory(out var dataStartRva);
+    var buffer = processContext.ReadModuleMemory();
+
+    void ReportOffset(string label, IntPtr addr, string source = "")
+    {
+        if (addr == IntPtr.Zero)
+        {
+            AnsiConsole.MarkupLine($"[bold red]NOT FOUND[/] {label}");
+        }
+        else
+        {
+            var tag = string.IsNullOrEmpty(source) ? "" : $" ({source})";
+            AnsiConsole.MarkupLine($"Found offset {label} [bold green]0x{addr.ToInt64() - processContext.BaseAddr.ToInt64():X}[/]{tag}");
+        }
+    }
+
+    HashSet<uint> playerIds = new HashSet<uint>();
+    Dictionary<uint, uint> monsterTxtById = new Dictionary<uint, uint>();
 
     if (_UnitHashTableOffset[pid] == IntPtr.Zero)
     {
-        _UnitHashTableOffset[pid] = processContext.GetUnitHashtableOffset(buffer);
-        AnsiConsole.MarkupLine(
-            $"Found offset {nameof(_UnitHashTableOffset)} 0x{_UnitHashTableOffset[pid].ToInt64() - processContext.BaseAddr.ToInt64():X}");
-        var unitHashTable = processContext.Read<UnitHashTable>(IntPtr.Add(_UnitHashTableOffset[pid], 0));
-        var unitPlayers = unitHashTable.UnitTable.Where(ptr => ptr != IntPtr.Zero).Select(ptr => new UnitPlayer(ptr));
-
-        AnsiConsole.MarkupLine($"Found [bold yellow]{unitPlayers.Count()}[/] players");
+        var source = "static";
+        _UnitHashTableOffset[pid] = processContext.GetStaticUnitHashtableOffset();
+        if (_UnitHashTableOffset[pid] == IntPtr.Zero && processContext.TryFindUnitHashTableInData(dataBuf, dataStartRva, out var dataUnitAddr, out playerIds, out monsterTxtById))
+        {
+            _UnitHashTableOffset[pid] = dataUnitAddr;
+            source = ".data scan";
+        }
+        if (_UnitHashTableOffset[pid] == IntPtr.Zero)
+        {
+            _UnitHashTableOffset[pid] = processContext.GetUnitHashtableOffset(buffer);
+            source = "AOB";
+        }
+        ReportOffset(nameof(_UnitHashTableOffset), _UnitHashTableOffset[pid], source);
+        if (_UnitHashTableOffset[pid] != IntPtr.Zero)
+        {
+            var unitHashTable = processContext.Read<UnitHashTable>(IntPtr.Add(_UnitHashTableOffset[pid], 0));
+            var unitPlayers = unitHashTable.UnitTable.Where(ptr => ptr != IntPtr.Zero).Select(ptr => new UnitPlayer(ptr));
+            AnsiConsole.MarkupLine($"Found [bold yellow]{unitPlayers.Count()}[/] player bucket heads");
+            if (playerIds == null || playerIds.Count == 0)
+            {
+                processContext.CollectLiveUnitIds(_UnitHashTableOffset[pid], out playerIds, out monsterTxtById);
+            }
+        }
     }
 
     if (_ExpansionCheckOffset[pid] == IntPtr.Zero)
     {
         _ExpansionCheckOffset[pid] = processContext.GetExpansionOffset(buffer);
-        AnsiConsole.MarkupLine(
-            $"Found offset {nameof(_ExpansionCheckOffset)} 0x{_ExpansionCheckOffset[pid].ToInt64() - processContext.BaseAddr.ToInt64():X}");
+        ReportOffset(nameof(_ExpansionCheckOffset), _ExpansionCheckOffset[pid], "AOB");
     }
 
     if (_GameNameOffset[pid] == IntPtr.Zero)
     {
         _GameNameOffset[pid] = processContext.GetGameNameOffset(buffer);
-        AnsiConsole.MarkupLine(
-            $"Found offset {nameof(_GameNameOffset)} 0x{_GameNameOffset[pid].ToInt64() - processContext.BaseAddr.ToInt64():X}");
+        ReportOffset(nameof(_GameNameOffset), _GameNameOffset[pid], "AOB");
 
-        var session = new Session(_GameNameOffset[pid], processContext);
-
-        if (session.GameName != null)
-            AnsiConsole.MarkupLine($"GameName: [bold yellow]{session.GameName}[/]");
+        if (_GameNameOffset[pid] != IntPtr.Zero)
+        {
+            var session = new Session(_GameNameOffset[pid], processContext);
+            if (!string.IsNullOrEmpty(session.GameName))
+                AnsiConsole.MarkupLine($"GameName: [bold yellow]{session.GameName}[/]");
+        }
     }
 
     if (_MenuDataOffset[pid] == IntPtr.Zero)
     {
-        _MenuDataOffset[pid] = processContext.GetMenuDataOffset(buffer);
-        MapAssist.Structs.MenuData menudata = processContext.Read<MapAssist.Structs.MenuData>(_MenuDataOffset[pid]);
-        
-        AnsiConsole.MarkupLine(
-            $"Found offset {nameof(_MenuDataOffset)} 0x{_MenuDataOffset[pid].ToInt64() - processContext.BaseAddr.ToInt64():X}");
+        var source = "static";
+        _MenuDataOffset[pid] = processContext.GetStaticMenuDataOffset();
+        if (_MenuDataOffset[pid] == IntPtr.Zero)
+        {
+            _MenuDataOffset[pid] = processContext.GetMenuDataOffset(buffer);
+            source = "AOB";
+        }
+        ReportOffset(nameof(_MenuDataOffset), _MenuDataOffset[pid], source);
+        if (_MenuDataOffset[pid] != IntPtr.Zero)
+        {
+            MapAssist.Structs.MenuData menudata = processContext.Read<MapAssist.Structs.MenuData>(_MenuDataOffset[pid]);
+            AnsiConsole.MarkupLine($"InGame: [bold yellow]{menudata.InGame}[/], Map: [bold yellow]{menudata.Map}[/], Inventory: [bold yellow]{menudata.Inventory}[/], Character: [bold yellow]{menudata.Character}[/]");
+        }
     }
 
     if (_RosterDataOffset[pid] == IntPtr.Zero)
     {
-        _RosterDataOffset[pid] = processContext.GetRosterDataOffset(buffer);
-        AnsiConsole.MarkupLine(
-            $"Found offset {nameof(_RosterDataOffset)} 0x{_RosterDataOffset[pid].ToInt64() - processContext.BaseAddr.ToInt64():X}");
+        var source = "static";
+        _RosterDataOffset[pid] = processContext.GetStaticRosterDataOffset();
+        if (_RosterDataOffset[pid] == IntPtr.Zero && _UnitHashTableOffset[pid] != IntPtr.Zero
+            && processContext.TryFindRosterDataInData(dataBuf, dataStartRva, _UnitHashTableOffset[pid], playerIds, out var dataRosterAddr))
+        {
+            _RosterDataOffset[pid] = dataRosterAddr;
+            source = ".data scan";
+        }
+        if (_RosterDataOffset[pid] == IntPtr.Zero)
+        {
+            _RosterDataOffset[pid] = processContext.GetRosterDataOffset(buffer);
+            source = "AOB";
+        }
+        ReportOffset(nameof(_RosterDataOffset), _RosterDataOffset[pid], source);
     }
 
     if (_LastHoverDataOffset[pid] == IntPtr.Zero)
     {
         _LastHoverDataOffset[pid] = processContext.GetLastHoverObjectOffset(buffer);
-        AnsiConsole.MarkupLine(
-            $"Found offset {nameof(_LastHoverDataOffset)} 0x{_LastHoverDataOffset[pid].ToInt64() - processContext.BaseAddr.ToInt64():X}");
+        ReportOffset(nameof(_LastHoverDataOffset), _LastHoverDataOffset[pid], "AOB");
     }
 
     if (_InteractedNpcOffset[pid] == IntPtr.Zero)
     {
         _InteractedNpcOffset[pid] = processContext.GetInteractedNpcOffset(buffer);
-        AnsiConsole.MarkupLine(
-            $"Found offset {nameof(_InteractedNpcOffset)} 0x{_InteractedNpcOffset[pid].ToInt64() - processContext.BaseAddr.ToInt64():X}");
+        ReportOffset(nameof(_InteractedNpcOffset), _InteractedNpcOffset[pid], "AOB");
     }
 
     if (_PetsOffsetOffset[pid] == IntPtr.Zero)
     {
-        _PetsOffsetOffset[pid] = processContext.GetPetsOffset(buffer);
-        AnsiConsole.MarkupLine(
-            $"Found offset {nameof(_PetsOffsetOffset)} 0x{_PetsOffsetOffset[pid].ToInt64() - processContext.BaseAddr.ToInt64():X}");
+        var source = ".data scan";
+        if (_UnitHashTableOffset[pid] != IntPtr.Zero
+            && processContext.TryFindPetsInData(dataBuf, dataStartRva, _UnitHashTableOffset[pid], playerIds, monsterTxtById, out var dataPetsAddr))
+        {
+            _PetsOffsetOffset[pid] = dataPetsAddr;
+        }
+        if (_PetsOffsetOffset[pid] == IntPtr.Zero)
+        {
+            _PetsOffsetOffset[pid] = processContext.GetPetsOffset(buffer);
+            source = "AOB";
+        }
+        ReportOffset(nameof(_PetsOffsetOffset), _PetsOffsetOffset[pid], source);
+    }
+}
+}
+
+void RunDataStructuralScan(int pid1)
+{
+    using (var processContext = new ProcessContext(Process.GetProcessById(pid1)))
+    {
+        AnsiConsole.MarkupLine($"Scanning .data for D2R [bold yellow]{processContext.VersionLabel}[/] (make sure you are inside a game)...");
+        var dataBuf = processContext.ReadDataSectionMemory(out var dataStartRva);
+        AnsiConsole.MarkupLine($"Read 0x{dataBuf.Length:X} bytes starting at RVA 0x{dataStartRva:X}");
+
+        if (processContext.TryFindUnitHashTableInData(dataBuf, dataStartRva, out var unitAddr, out var playerIds, out var monsterTxtById))
+        {
+            var unitRva = unitAddr.ToInt64() - processContext.BaseAddr.ToInt64();
+            AnsiConsole.MarkupLine($"[bold green]UnitHashTable[/] = 0x{unitRva:X} ({playerIds.Count} players, {monsterTxtById.Count} monsters)");
+
+            if (processContext.TryFindRosterDataInData(dataBuf, dataStartRva, unitAddr, playerIds, out var rosterAddr))
+            {
+                var rosterRva = rosterAddr.ToInt64() - processContext.BaseAddr.ToInt64();
+                AnsiConsole.MarkupLine($"[bold green]RosterData[/]    = 0x{rosterRva:X} (delta +0x{rosterRva - unitRva:X})");
+            }
+            else
+            {
+                AnsiConsole.MarkupLine("[bold red]RosterData[/] not found in .data");
+            }
+
+            if (processContext.TryFindPetsInData(dataBuf, dataStartRva, unitAddr, playerIds, monsterTxtById, out var petsAddr))
+            {
+                var petsRva = petsAddr.ToInt64() - processContext.BaseAddr.ToInt64();
+                AnsiConsole.MarkupLine($"[bold green]Pets[/]          = 0x{petsRva:X} (delta 0x{petsRva - unitRva:X})");
+            }
+            else
+            {
+                AnsiConsole.MarkupLine("[bold yellow]Pets[/] not found in .data (hire a merc or cast a summon and retry)");
+            }
+        }
+        else
+        {
+            AnsiConsole.MarkupLine("[bold red]UnitHashTable[/] not found in .data (ensure character is inside a game)");
+        }
     }
 }
 
-AnsiConsole.Prompt(new TextPrompt<string>("Press any key to exit"));
+void RunGuidedMenuDataScan(int pid1)
+{
+    using (var processContext = new ProcessContext(Process.GetProcessById(pid1)))
+    {
+        if (!processContext.TryGetSectionRange(".data", out var dataStartRva, out var dataLen))
+        {
+            AnsiConsole.MarkupLine("[bold red]Could not locate .data section from PE header.[/]");
+            return;
+        }
+
+        AnsiConsole.MarkupLine($"Guided .data MenuData scan (D2R {processContext.VersionLabel}, .data=0x{dataStartRva:X}+0x{dataLen:X})");
+        bool[]? invMask = null;
+        bool[]? charMask = null;
+        byte[] lastSnapshot = Array.Empty<byte>();
+
+        void Snapshot(string prompt, byte expectedInv, byte expectedChar)
+        {
+            AnsiConsole.Prompt(new TextPrompt<string>($"{prompt}, then press Enter").AllowEmpty());
+            var data = processContext.ReadModuleRange(dataStartRva, dataLen);
+            lastSnapshot = data;
+            if (invMask == null || charMask == null)
+            {
+                invMask = new bool[data.Length];
+                charMask = new bool[data.Length];
+                for (var i = 0; i < data.Length; i++)
+                {
+                    invMask[i] = data[i] == expectedInv;
+                    charMask[i] = data[i] == expectedChar;
+                }
+            }
+            else
+            {
+                for (var i = 0; i < data.Length; i++)
+                {
+                    if (invMask[i] && data[i] != expectedInv) invMask[i] = false;
+                    if (charMask[i] && data[i] != expectedChar) charMask[i] = false;
+                }
+            }
+
+            var invCount = invMask.Count(b => b);
+            var charCount = charMask.Count(b => b);
+            AnsiConsole.MarkupLine($"  Candidates: Inventory=[bold yellow]{invCount}[/], Character=[bold yellow]{charCount}[/]");
+        }
+
+        Snapshot("In-game with ALL menus CLOSED", 0, 0);
+        Snapshot("Open ONLY Inventory (I)", 1, 0);
+        Snapshot("Close Inventory", 0, 0);
+        Snapshot("Open ONLY Character (C)", 0, 1);
+        Snapshot("Close Character", 0, 0);
+        Snapshot("Open ONLY Inventory (I) again", 1, 0);
+        Snapshot("Close ALL menus", 0, 0);
+
+        if (invMask == null || charMask == null) return;
+
+        var invRvas = Enumerable.Range(0, invMask.Length).Where(i => invMask[i]).Select(i => dataStartRva + i).ToList();
+        var charRvas = Enumerable.Range(0, charMask.Length).Where(i => charMask[i]).Select(i => dataStartRva + i).ToList();
+
+        AnsiConsole.MarkupLine("Inventory candidates: " + string.Join(", ", invRvas.Take(10).Select(r => $"0x{r:X}")));
+        AnsiConsole.MarkupLine("Character candidates: " + string.Join(", ", charRvas.Take(10).Select(r => $"0x{r:X}")));
+
+        var foundExact = false;
+        foreach (var inv in invRvas)
+        {
+            foreach (var chr in charRvas)
+            {
+                if (chr == inv + 1 && inv - 1 >= dataStartRva && lastSnapshot[inv - 1 - dataStartRva] == 1)
+                {
+                    var menuRva = inv - 1;
+                    AnsiConsole.MarkupLine($"[bold green]MenuData[/] = 0x{menuRva:X} (InGame=1 at 0x{menuRva:X}, Inventory at 0x{inv:X}, Character at 0x{chr:X})");
+                    foundExact = true;
+                }
+            }
+        }
+
+        if (!foundExact)
+        {
+            var nearbyPairs = invRvas.SelectMany(inv => charRvas.Where(chr => Math.Abs(chr - inv) <= 0x40).Select(chr => (inv, chr))).ToList();
+            if (nearbyPairs.Count > 0)
+            {
+                AnsiConsole.MarkupLine("[bold yellow]No exact MenuData layout match (Character == Inventory + 1, InGame == 1), but found nearby pairs:[/]");
+                foreach (var (inv, chr) in nearbyPairs)
+                {
+                    var delta = chr - inv;
+                    var deltaStr = delta >= 0 ? $"+0x{delta:X}" : $"-0x{Math.Abs(delta):X}";
+                    AnsiConsole.MarkupLine($"  Inventory=0x{inv:X}, Character=0x{chr:X} (delta {deltaStr})");
+                }
+            }
+            else
+            {
+                AnsiConsole.MarkupLine("[bold red]No matching Inventory/Character pair found in .data.[/]");
+            }
+        }
+    }
+}
 
 void GetGameName(int pid1)
 {
@@ -167,7 +380,7 @@ void GetGameName(int pid1)
         {
             using (var processContext = new ProcessContext(Process.GetProcessById(pid1)))
             {
-                var buffer = processContext.Read<byte>(processContext.BaseAddr, processContext.ModuleSize);
+                var buffer = processContext.ReadModuleMemory();
                 var gameNamePointer = IntPtr.Zero;
                 var cancellationTokenSource = new CancellationTokenSource();
                 var shownId = 0;
@@ -215,14 +428,17 @@ void GetGameName(int pid1)
                 }
 
                 AnsiConsole.MarkupLine($"Found buffer position: [bold yellow]{bufferPosition}[/]");
-                AnsiConsole.MarkupLine($"Printing buffer area 300 before and 300 into found struct:");
-                var newBytes = new byte[300];
-                Buffer.BlockCopy(buffer, bufferPosition - 300, newBytes, 0, 300);
-                AnsiConsole.MarkupLine("Before:");
-                AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
-                Buffer.BlockCopy(buffer, bufferPosition, newBytes, 0, 300);
-                AnsiConsole.MarkupLine("After:");
-                AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                if (bufferPosition >= 300 && bufferPosition + 300 <= buffer.Length)
+                {
+                    AnsiConsole.MarkupLine($"Printing buffer area 300 before and 300 into found struct:");
+                    var newBytes = new byte[300];
+                    Buffer.BlockCopy(buffer, bufferPosition - 300, newBytes, 0, 300);
+                    AnsiConsole.MarkupLine("Before:");
+                    AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                    Buffer.BlockCopy(buffer, bufferPosition, newBytes, 0, 300);
+                    AnsiConsole.MarkupLine("After:");
+                    AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                }
             }
         });
 }
@@ -243,7 +459,7 @@ void GetUnitHashTable(int pid1)
     //     previouslyUnitHashTablePtr = IntPtr.Parse(AnsiConsole.Ask<string>("Enter the offset: "));
     // }
         new SelectionPrompt<string>()
-            .AddChoices("Amazon", "Assassin", "Barbarian", "Druid", "Necromancer", "Paladin", "Sorceress")
+            .AddChoices("Amazon", "Assassin", "Barbarian", "Druid", "Necromancer", "Paladin", "Sorceress", "Warlock")
             .Title("What is your class?")
             .PageSize(8));
     // var previouslyFoundPlayerUnitPtr = IntPtr.Zero;
@@ -266,7 +482,7 @@ void GetUnitHashTable(int pid1)
             using (var processContext = new ProcessContext(Process.GetProcessById(pid1)))
             {
                 GameManager.SetProcessContext(processContext);
-                var buffer = processContext.Read<byte>(processContext.BaseAddr, processContext.ModuleSize);
+                var buffer = processContext.ReadModuleMemory();
                 var monsterTablePointer = IntPtr.Zero;
                 var hashTablePointer = IntPtr.Zero;
                 var charsiPointer = IntPtr.Zero;
@@ -487,14 +703,17 @@ void GetUnitHashTable(int pid1)
                 // }
 
                 AnsiConsole.MarkupLine($"Found buffer position: [bold yellow]{bufferPosition}[/]");
-                AnsiConsole.MarkupLine($"Printing buffer area 300 before struct:");
-                var newBytes = new byte[300];
-                Buffer.BlockCopy(buffer, bufferPosition - 300, newBytes, 0, 300);
-                AnsiConsole.MarkupLine("Before:");
-                AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
-                Buffer.BlockCopy(buffer, bufferPosition, newBytes, 0, 300);
-                AnsiConsole.MarkupLine("After:");
-                AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                if (bufferPosition >= 300 && bufferPosition + 300 <= buffer.Length)
+                {
+                    AnsiConsole.MarkupLine($"Printing buffer area 300 before struct:");
+                    var newBytes = new byte[300];
+                    Buffer.BlockCopy(buffer, bufferPosition - 300, newBytes, 0, 300);
+                    AnsiConsole.MarkupLine("Before:");
+                    AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                    Buffer.BlockCopy(buffer, bufferPosition, newBytes, 0, 300);
+                    AnsiConsole.MarkupLine("After:");
+                    AnsiConsole.MarkupLine(BitConverter.ToString(newBytes));
+                }
             }
         });
 }
@@ -516,7 +735,7 @@ void GetMenuData(int pid)
         {
             using (var processContext = new ProcessContext(Process.GetProcessById(pid)))
             {
-                var buffer = processContext.Read<byte>(processContext.BaseAddr, processContext.ModuleSize);
+                var buffer = processContext.ReadModuleMemory();
                 var gameNamePointer = IntPtr.Zero;
                 var cancellationTokenSource = new CancellationTokenSource();
                 var shownId = 0;
@@ -542,7 +761,7 @@ void GetMenuData(int pid)
                     Thread.Sleep(1000);
                     
                     var pattern2 = new Pattern("10 00 00 00 1");
-                    buffer = processContext.Read<byte>(processContext.BaseAddr, processContext.ModuleSize);
+                    buffer = processContext.ReadModuleMemory();
                     IntPtr[] patternAddresses2 = FindAllPatternMatches(processContext.BaseAddr, buffer, pattern2);
 
                     // AnsiConsole.MarkupLine($"Found Game Name Offset: [bold yellow]{patternAddress2}[/]");

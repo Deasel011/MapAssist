@@ -9,6 +9,8 @@ namespace MapAssist.Structs
     {
         [FieldOffset(0x00)] public UnitType UnitType;
         [FieldOffset(0x04)] public uint TxtFileNo;
+        // For UnitType.Player, TxtFileNo at 0x04 is the live-verified class ID (0..7 incl. Warlock).
+        [FieldOffset(0x04)] public PlayerClass playerClass;
         [FieldOffset(0x08)] public uint UnitId;
         [FieldOffset(0x0C)] public uint Mode;
         [FieldOffset(0x10)] public IntPtr pUnitData;
@@ -24,14 +26,15 @@ namespace MapAssist.Structs
         [FieldOffset(0xC6)] public ushort Y;
         [FieldOffset(0xD8)] public readonly uint UnkSortStashesBy;
         [FieldOffset(0x100)] public IntPtr pSkills;
-        [FieldOffset(0x150)] public IntPtr pListNext;
-        [FieldOffset(0x158)] public IntPtr pRoomNext;
-        [FieldOffset(0x174)] public PlayerClass playerClass;
+        [FieldOffset(0x158)] public IntPtr pListNext;
+        [FieldOffset(0x160)] public IntPtr pRoomNext;
 
         //[FieldOffset(0x194)] public ushort unk1;
         //[FieldOffset(0x19D)] public byte isAlive2; //could be = 16 for alive players
+        // Shifted +0x08 from 1.x's 0x1A6 along with pListNext (0x150->0x158) and pRoomNext (0x158->0x160);
+        // callers also check Mode == 17 (PLRMODE_DEAD) as primary corpse detection.
         [MarshalAs(UnmanagedType.U1)]
-        [FieldOffset(0x1A6)] public bool isCorpse;
+        [FieldOffset(0x1AE)] public bool isCorpse;
 
         //[FieldOffset(0x1B8)] public uint unk2;
         //[FieldOffset(0x1BC)] public uint unk3;
@@ -74,12 +77,13 @@ namespace MapAssist.Structs
     public readonly struct StatListExStruct
     {
         [FieldOffset(0x0)] public readonly StatListStruct BaseStats;
-        [FieldOffset(0x48)] public readonly IntPtr pPrevLink;
-        [FieldOffset(0x68)] public readonly IntPtr pLastList;
-        [FieldOffset(0x70)] public readonly IntPtr pMyStats;
-        [FieldOffset(0x80)] public readonly StatArrayStruct Stats;
+        // Sibling/prev stat list link at 0x68 (0x40 is StatArray capacity); live-verified on D2R 3.4.95032.
+        [FieldOffset(0x68)] public readonly IntPtr pPrevLink;
+        [FieldOffset(0xD0)] public readonly IntPtr pLastList;
+        [FieldOffset(0xD8)] public readonly IntPtr pMyStats;
+        [FieldOffset(0xE8)] public readonly StatArrayStruct Stats;
 
-        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 6)]
-        [FieldOffset(0xAC8)] public readonly uint[] StateFlags;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 8)]
+        [FieldOffset(0xB30)] public readonly uint[] StateFlags;
     }
 }

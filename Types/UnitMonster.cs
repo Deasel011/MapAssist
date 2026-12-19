@@ -24,7 +24,9 @@ namespace MapAssist.Types
                 using (ProcessContext processContext = GameManager.GetProcessContext())
                 {
                     MonsterData = processContext.Read<MonsterData>(Struct.pUnitData);
-                    MonsterStats = processContext.Read<MonStats>(MonsterData.pMonStats);
+                    MonsterStats = MonsterData.pMonStats != IntPtr.Zero
+                        ? processContext.Read<MonStats>(MonsterData.pMonStats)
+                        : default;
                     Immunities = GetImmunities();
                     StateList = GetStateList();
                 }
@@ -37,7 +39,9 @@ namespace MapAssist.Types
 
         public bool IsSuperUnique => (MonsterData.MonsterType & MonsterTypeFlags.SuperUnique) == MonsterTypeFlags.SuperUnique || Npc == Npc.Summoner; // Summoner seems to be an odd exception
 
-        public string SuperUniqueName => Npc == Npc.Summoner ? "The Summoner" : NPC.SuperUniques[MonsterData.BossLineID];
+        public string SuperUniqueName => Npc == Npc.Summoner
+            ? "The Summoner"
+            : (NPC.SuperUniques.TryGetValue(MonsterData.BossLineID, out var name) ? name : string.Empty);
 
         public bool IsMerc => PetEntry != null && PetEntry.IsMerc;
 

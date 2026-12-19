@@ -19,16 +19,16 @@ namespace MapAssist.Types
         public float Y => IsMovable ? Path.DynamicY : (float)Path.StaticY;
         public StatListExStruct StatsStruct { get; private set; }
         public uint[] StateFlags { get; set; }
-        public List<State> StateList { get; set; }
+        public List<State> StateList { get; set; } = new List<State>();
         public DateTime FoundTime { get; set; } = DateTime.Now;
         public bool IsHovered { get; set; } = false;
         public bool IsCached { get; set; } = false;
         private Path Path { get; set; }
 
-        public Dictionary<Stats.Stat, Dictionary<ushort, int>> StatLayers { get; private set; }
-        public Dictionary<Stats.Stat, int> Stats { get; private set; }
-        public Dictionary<Stats.Stat, Dictionary<ushort, int>> StatLayersBase { get; private set; }
-        public Dictionary<Stats.Stat, int> StatsBase { get; private set; }
+        public Dictionary<Stats.Stat, Dictionary<ushort, int>> StatLayers { get; private set; } = new Dictionary<Stats.Stat, Dictionary<ushort, int>>();
+        public Dictionary<Stats.Stat, int> Stats { get; private set; } = new Dictionary<Stats.Stat, int>();
+        public Dictionary<Stats.Stat, Dictionary<ushort, int>> StatLayersBase { get; private set; } = new Dictionary<Stats.Stat, Dictionary<ushort, int>>();
+        public Dictionary<Stats.Stat, int> StatsBase { get; private set; } = new Dictionary<Stats.Stat, int>();
         public Dictionary<Stats.Stat, Dictionary<ushort, int>> StatLayersAdded { get; private set; }
         public Dictionary<Stats.Stat, int> StatsAdded { get; private set; }
         public Dictionary<Stats.Stat, Dictionary<ushort, int>> StaffModsLayers { get; private set; }
@@ -72,7 +72,7 @@ namespace MapAssist.Types
 
                     if (IsValidUnit)
                     {
-                        Area = Path.Room.RoomEx.Level.LevelId;
+                        Area = Path != null ? Path.Room.RoomEx.Level.LevelId : Area.None;
 
                         if (Struct.pStatsListEx != IntPtr.Zero)
                         {
@@ -114,6 +114,11 @@ namespace MapAssist.Types
             {
                 var stats = new Dictionary<Stats.Stat, int>();
                 var statLayers = new Dictionary<Stats.Stat, Dictionary<ushort, int>>();
+
+                if (statArray.pFirstStat == IntPtr.Zero || statArray.Size == 0 || statArray.Size > 1024)
+                {
+                    return (stats, statLayers);
+                }
 
                 StatValue[] statValues = processContext.Read<StatValue>(statArray.pFirstStat, Convert.ToInt32(statArray.Size));
 
@@ -179,7 +184,7 @@ namespace MapAssist.Types
                 {
                     if (tries++ >= 10) return null; // Just to be safe
 
-                    if (StatsStruct.pPrevLink != IntPtr.Zero)
+                    if (statList.pPrevLink != IntPtr.Zero)
                     {
                         IntPtr addressToRead = statList.pPrevLink;
 
@@ -202,7 +207,10 @@ namespace MapAssist.Types
 
         private bool GetState(State state)
         {
-            return (StateFlags[(int)state >> 5] & StateMasks.gdwBitMasks[(int)state & 31]) > 0;
+            if (StateFlags == null) return false;
+            var wordIndex = (int)state >> 5;
+            if (wordIndex < 0 || wordIndex >= StateFlags.Length) return false;
+            return (StateFlags[wordIndex] & StateMasks.gdwBitMasks[(int)state & 31]) > 0;
         }
 
         private bool IsMovable => !(Struct.UnitType == UnitType.Object || Struct.UnitType == UnitType.Item);
@@ -220,13 +228,21 @@ namespace MapAssist.Types
                 if (Struct.UnitType != UnitType.Monster) return false;
                 if (Struct.Mode == 0 || Struct.Mode == 12) return false;
                 if (NPC.Dummies.ContainsKey(TxtFileNo)) return false;
-                if (StateList.Contains(State.Revive)) return false;
+                if (StateList != null && StateList.Contains(State.Revive)) return false;
 
                 return true;
             }
         }
 
-        public bool IsCorpse => Struct.isCorpse && UnitId != GameMemory.PlayerUnit.UnitId && Area != Area.None;
+        public bool IsCorpse
+        {
+            get
+            {
+                var isCorpseUnit = Struct.UnitType == UnitType.Player && (Struct.Mode == 17 || Struct.isCorpse);
+                if (!isCorpseUnit || Area == Area.None) return false;
+                return GameMemory.PlayerUnit == null || UnitId != GameMemory.PlayerUnit.UnitId;
+            }
+        }
 
         public double DistanceTo(UnitAny other) => Math.Sqrt((Math.Pow(other.X - Position.X, 2) + Math.Pow(other.Y - Position.Y, 2)));
 
