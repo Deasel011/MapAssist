@@ -87,7 +87,18 @@ namespace MapAssist.Helpers
                 }
 
                 UnitPlayer[] rawPlayerUnits = GetUnits<UnitPlayer>(UnitType.Player).Select(x => x.Update()).Where(x => x != null).ToArray();
-                UnitPlayer playerUnit = rawPlayerUnits.FirstOrDefault(x => x.IsPlayer && x.IsPlayerUnit);
+                UnitPlayer[] livingPlayers = rawPlayerUnits.Where(x => x.IsPlayer && !x.Struct.isCorpse && x.Struct.Mode != 0 && x.Struct.Mode != 17).ToArray();
+                UnitPlayer playerUnit = livingPlayers.FirstOrDefault(x => x.IsPlayerUnit);
+
+                if (playerUnit == null && rosterData.List.Count > 0 && rosterData.List[0].UnitId != uint.MaxValue)
+                {
+                    playerUnit = livingPlayers.FirstOrDefault(x => x.UnitId == rosterData.List[0].UnitId);
+                }
+
+                if (playerUnit == null && livingPlayers.Length == 1 && livingPlayers[0].Struct.pInventory != IntPtr.Zero)
+                {
+                    playerUnit = livingPlayers[0];
+                }
 
                 if (playerUnit == null)
                 {

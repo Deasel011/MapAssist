@@ -75,11 +75,11 @@ namespace MapAssist.Structs
     {
         [FieldOffset(0x0)] public readonly StatListStruct BaseStats;
         [FieldOffset(0x48)] public readonly IntPtr pPrevLink;
-        [FieldOffset(0x90)] public readonly IntPtr pLastList;
-        [FieldOffset(0x98)] public readonly IntPtr pMyStats;
-        [FieldOffset(0xA8)] public readonly StatArrayStruct Stats;
+        [FieldOffset(0xD0)] public readonly IntPtr pLastList;
+        [FieldOffset(0xD8)] public readonly IntPtr pMyStats;
+        [FieldOffset(0xE8)] public readonly StatArrayStruct Stats;
 
-        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 6)]
-        [FieldOffset(0xAF0)] public readonly uint[] StateFlags;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 8)]
+        [FieldOffset(0xB30)] public readonly uint[] StateFlags;
     }
 }

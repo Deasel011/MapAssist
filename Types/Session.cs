@@ -27,33 +27,33 @@ namespace MapAssist.Types
 
         public Session Update()
         {
+            if (_pSession == IntPtr.Zero) return this;
+
             using (ProcessContext processContext = GameManager.GetProcessContext())
             {
-                Structs.Session sessionData = processContext.Read<Structs.Session>(_pSession);
-
-                try
-                {
-                    _gameName = Encoding.UTF8.GetString(sessionData.GameName.Take(sessionData.GameNameLength).ToArray())
-                        .TrimEnd((char)0);
-                    _gamePass = Encoding.UTF8.GetString(sessionData.GamePass.Take(sessionData.GamePassLength).ToArray())
-                        .TrimEnd((char)0);
-                }
-                catch (Exception) { }
+                return Update(processContext);
             }
-
-            return this;
         }
 
         public Session Update(ProcessContext processContext)
         {
+            if (_pSession == IntPtr.Zero || processContext == null) return this;
+
             Structs.Session sessionData = processContext.Read<Structs.Session>(_pSession);
 
             try
             {
-                _gameName = Encoding.UTF8.GetString(sessionData.GameName.Take(sessionData.GameNameLength).ToArray())
-                    .TrimEnd((char)0);
-                _gamePass = Encoding.UTF8.GetString(sessionData.GamePass.Take(sessionData.GamePassLength).ToArray())
-                    .TrimEnd((char)0);
+                if (sessionData.GameName != null)
+                {
+                    var nameLen = Math.Min((int)sessionData.GameNameLength, sessionData.GameName.Length);
+                    _gameName = Encoding.UTF8.GetString(sessionData.GameName, 0, nameLen).TrimEnd((char)0);
+                }
+
+                if (sessionData.GamePass != null)
+                {
+                    var passLen = Math.Min((int)sessionData.GamePassLength, sessionData.GamePass.Length);
+                    _gamePass = Encoding.UTF8.GetString(sessionData.GamePass, 0, passLen).TrimEnd((char)0);
+                }
             }
             catch (Exception) { }
 

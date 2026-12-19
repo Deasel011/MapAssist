@@ -207,7 +207,10 @@ namespace MapAssist.Types
 
         private bool GetState(State state)
         {
-            return (StateFlags[(int)state >> 5] & StateMasks.gdwBitMasks[(int)state & 31]) > 0;
+            if (StateFlags == null) return false;
+            var wordIndex = (int)state >> 5;
+            if (wordIndex < 0 || wordIndex >= StateFlags.Length) return false;
+            return (StateFlags[wordIndex] & StateMasks.gdwBitMasks[(int)state & 31]) > 0;
         }
 
         private bool IsMovable => !(Struct.UnitType == UnitType.Object || Struct.UnitType == UnitType.Item);
@@ -231,7 +234,15 @@ namespace MapAssist.Types
             }
         }
 
-        public bool IsCorpse => Struct.isCorpse && UnitId != GameMemory.PlayerUnit.UnitId && Area != Area.None;
+        public bool IsCorpse
+        {
+            get
+            {
+                var isCorpseUnit = Struct.isCorpse || (Struct.UnitType == UnitType.Player && Struct.Mode == 17);
+                if (!isCorpseUnit || Area == Area.None) return false;
+                return GameMemory.PlayerUnit == null || UnitId != GameMemory.PlayerUnit.UnitId;
+            }
+        }
 
         public double DistanceTo(UnitAny other) => Math.Sqrt((Math.Pow(other.X - Position.X, 2) + Math.Pow(other.Y - Position.Y, 2)));
 

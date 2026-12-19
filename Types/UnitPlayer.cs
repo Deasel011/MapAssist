@@ -59,9 +59,17 @@ namespace MapAssist.Types
                 {
                     using (ProcessContext processContext = GameManager.GetProcessContext())
                     {
-                        PlayerInfo playerInfoPtr = processContext.Read<PlayerInfo>(GameManager.ExpansionCheckOffset);
-                        PlayerInfoStrc playerInfo = processContext.Read<PlayerInfoStrc>(playerInfoPtr.pPlayerInfo);
-                        var expansionCharacter = playerInfo.Expansion;
+                        var expansionCharacter = true;
+                        var expansionOffset = GameManager.ExpansionCheckOffset;
+                        if (expansionOffset != IntPtr.Zero)
+                        {
+                            PlayerInfo playerInfoPtr = processContext.Read<PlayerInfo>(expansionOffset);
+                            if (playerInfoPtr.pPlayerInfo != IntPtr.Zero)
+                            {
+                                PlayerInfoStrc playerInfo = processContext.Read<PlayerInfoStrc>(playerInfoPtr.pPlayerInfo);
+                                expansionCharacter = playerInfo.Expansion;
+                            }
+                        }
 
                         var userBaseOffset = expansionCharacter ? 0x70 : 0x30;
                         var checkUser1 = expansionCharacter ? 0 : 1;

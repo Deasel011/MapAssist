@@ -24,38 +24,59 @@ namespace MapAssist.Types
 
         public Skills Update()
         {
+            AllSkills = new List<SkillPoints>();
+            if (_pSkills == IntPtr.Zero) return this;
+
             using (ProcessContext processContext = GameManager.GetProcessContext())
             {
                 SkillList skillList = processContext.Read<SkillList>(_pSkills);
 
-                SkillStrc skill = processContext.Read<SkillStrc>(skillList.pRightSkill);
-                SkillTxt skillTxt = processContext.Read<SkillTxt>(skill.SkillTxt);
-                RightSkillId = skillTxt.Id;
-
-                skill = processContext.Read<SkillStrc>(skillList.pLeftSkill);
-                skillTxt = processContext.Read<SkillTxt>(skill.SkillTxt);
-                LeftSkillId = skillTxt.Id;
-
-                skill = processContext.Read<SkillStrc>(skillList.pUsedSkill);
-                skillTxt = processContext.Read<SkillTxt>(skill.SkillTxt);
-                UsedSkillId = skillTxt.Id;
-
-                AllSkills = new List<SkillPoints>();
-                IntPtr skillPtr = skillList.pFirstSkill;
-                while (true)
+                if (skillList.pRightSkill != IntPtr.Zero)
                 {
-                    skill = processContext.Read<SkillStrc>(skillPtr);
-                    skillTxt = processContext.Read<SkillTxt>(skill.SkillTxt);
-                    AllSkills.Add(new SkillPoints()
+                    SkillStrc rightSkill = processContext.Read<SkillStrc>(skillList.pRightSkill);
+                    if (rightSkill.SkillTxt != IntPtr.Zero)
                     {
-                        Skill = skillTxt.Id,
-                        HardPoints = skill.HardPoints,
-                        Quantity = skill.Quantity,
-                        Charges = skill.Charges
-                    });
+                        RightSkillId = processContext.Read<SkillTxt>(rightSkill.SkillTxt).Id;
+                    }
+                }
 
+                if (skillList.pLeftSkill != IntPtr.Zero)
+                {
+                    SkillStrc leftSkill = processContext.Read<SkillStrc>(skillList.pLeftSkill);
+                    if (leftSkill.SkillTxt != IntPtr.Zero)
+                    {
+                        LeftSkillId = processContext.Read<SkillTxt>(leftSkill.SkillTxt).Id;
+                    }
+                }
+
+                if (skillList.pUsedSkill != IntPtr.Zero)
+                {
+                    SkillStrc usedSkill = processContext.Read<SkillStrc>(skillList.pUsedSkill);
+                    if (usedSkill.SkillTxt != IntPtr.Zero)
+                    {
+                        UsedSkillId = processContext.Read<SkillTxt>(usedSkill.SkillTxt).Id;
+                    }
+                }
+
+                IntPtr skillPtr = skillList.pFirstSkill;
+                var guard = 0;
+                while (skillPtr != IntPtr.Zero && guard++ < 256)
+                {
+                    SkillStrc skill = processContext.Read<SkillStrc>(skillPtr);
+                    if (skill.SkillTxt != IntPtr.Zero)
+                    {
+                        SkillTxt skillTxt = processContext.Read<SkillTxt>(skill.SkillTxt);
+                        AllSkills.Add(new SkillPoints()
+                        {
+                            Skill = skillTxt.Id,
+                            HardPoints = skill.HardPoints,
+                            Quantity = skill.Quantity,
+                            Charges = skill.Charges
+                        });
+                    }
+
+                    if (skill.pNextSkill == skillPtr) break;
                     skillPtr = skill.pNextSkill;
-                    if (skillPtr == IntPtr.Zero) break;
                 }
             }
 
