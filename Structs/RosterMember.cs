@@ -32,16 +32,17 @@ namespace MapAssist.Structs
 
     public enum PlayerClass : uint
     {
-        Amazon,
-        Sorceress,
-        Necromancer,
-        Paladin,
-        Barbarian,
-        Druid,
-        Assassin,
-        EvilForce,
-        Invalid = 7,
-        NumberOfPlayerClasses = 7,
+        Amazon = 0,
+        Sorceress = 1,
+        Necromancer = 2,
+        Paladin = 3,
+        Barbarian = 4,
+        Druid = 5,
+        Assassin = 6,
+        Warlock = 7,
+        EvilForce = 8,
+        Invalid = 8,
+        NumberOfPlayerClasses = 8,
 
         Any = 0xFFFF
     };

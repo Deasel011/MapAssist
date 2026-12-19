@@ -8,15 +8,16 @@ namespace MapAssist.Types
 {
     enum PlayerClasses : uint
     {
-        PCLASS_AMAZON,
-        PCLASS_SORCERESS,
-        PCLASS_NECROMANCER,
-        PCLASS_PALADIN,
-        PCLASS_BARBARIAN,
-        PCLASS_DRUID,
-        PCLASS_ASSASSIN,
-        PCLASS_EVILFORCE,
-        PCLASS_INVALID = 7,
-        NUMBER_OF_PLAYERCLASSES = 7,
+        PCLASS_AMAZON = 0,
+        PCLASS_SORCERESS = 1,
+        PCLASS_NECROMANCER = 2,
+        PCLASS_PALADIN = 3,
+        PCLASS_BARBARIAN = 4,
+        PCLASS_DRUID = 5,
+        PCLASS_ASSASSIN = 6,
+        PCLASS_WARLOCK = 7,
+        PCLASS_EVILFORCE = 8,
+        PCLASS_INVALID = 8,
+        NUMBER_OF_PLAYERCLASSES = 8,
     };
 }

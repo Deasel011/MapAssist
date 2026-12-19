@@ -443,8 +443,84 @@ namespace MapAssist.Types
         TrapNova,
         UnHolyBoltEx,
         ShamanFireEx,
-        ImpFireMissileEx,
-        FixedSiegeBeastStomp,
+        ImpFireMissileEx = 356,
+        FixedSiegeBeastStomp = 357,
+        Interact = 357,
+        Loot = 358,
+        TownPortal = 359,
+        EmoteWheel = 360,
+        SwapWeapons = 361,
+        Map = 362,
+        ShowItems = 363,
+        RunToggle = 364,
+        MonHolyFreeze = 365,
+        MonLeap = 366,
+        MonLeapAttack = 367,
+        MonHolyFire = 368,
+        MonHolyShock = 369,
+        CubeLoot = 370,
+        MarkOfTheBear = 371,
+        MarkOfTheWolf = 372,
+        // Warlock — Demon
+        SummonGoatman = 373,
+        DemonicMastery = 374,
+        DeathMark = 375,
+        SummonTainted = 376,
+        SummonDefiler = 377,
+        BloodOath = 378,
+        Engorge = 379,
+        BloodBoil = 380,
+        Consume = 381,
+        BindDemon = 382,
+        // Warlock — Eldritch
+        Levitate = 383,
+        EldritchBlast = 384,
+        HexBane = 385,
+        HexSiphon = 386,
+        PsychicWard = 387,
+        EchoingStrike = 388,
+        HexPurge = 389,
+        BladeWarp = 390,
+        Cleave = 391,
+        MirroredBlades = 392,
+        // Warlock — Chaos
+        SigilLethargy = 393,
+        RingOfFire = 394,
+        MiasmaBolt = 395,
+        SigilRancor = 396,
+        EnhancedEntropy = 397,
+        FlameWave = 398,
+        MiasmaChains = 399,
+        SigilDeath = 400,
+        Apocalypse = 401,
+        Abyss = 402,
+        // 3.x Internal / Monster / Boss skills
+        SigilDeathExplosion = 403,
+        HexPurgeExplosion = 404,
+        HealthLink = 405,
+        ColdFissure = 406,
+        KorlicsLeapAttack = 407,
+        ColdEnchant = 408,
+        LightningEnchant = 409,
+        TalicsWhirlwind = 410,
+        TownportalOSkill = 411,
+        FireTwisters = 412,
+        ColossalVolcano = 413,
+        ColossalThunderStorm = 414,
+        UberAncientsHeal = 415,
+        GoatmanStun = 416,
+        GoatmanFrenzy = 417,
+        GoatmanBerserk = 418,
+        GoatmanCleave = 419,
+        TaintedResistFire = 420,
+        TaintedFireBolt = 421,
+        TaintedFireBall = 422,
+        TalicsFirePierce = 423,
+        MadawcsLightningPierce = 424,
+        KorlicsColdPierce = 425,
+        ChargedBoltDisk = 426,
+        KorlicsBash = 427,
+        HeraldThorns = 428,
 
         Any = short.MaxValue
     };
@@ -472,6 +548,9 @@ namespace MapAssist.Types
         AssassinTraps = 48,
         AssassinShadowDisciplines = 49,
         AssassinMartialArts = 50,
+        WarlockDemon = 56,
+        WarlockEldritch = 57,
+        WarlockChaos = 58,
 
         Any = 0xFFFF
     }
@@ -494,7 +573,8 @@ namespace MapAssist.Types
             [PlayerClass.Paladin] = new SkillTree[] { SkillTree.PaladinCombatSkills, SkillTree.PaladinOffensiveAuras, SkillTree.PaladinDefensiveAuras },
             [PlayerClass.Barbarian] = new SkillTree[] { SkillTree.BarbarianCombatSkills, SkillTree.BarbarianMasteries, SkillTree.BarbarianWarcries },
             [PlayerClass.Druid] = new SkillTree[] { SkillTree.DruidSummoning, SkillTree.DruidShapeShifting, SkillTree.DruidElemental },
-            [PlayerClass.Assassin] = new SkillTree[] { SkillTree.AssassinTraps, SkillTree.AssassinShadowDisciplines, SkillTree.AssassinMartialArts }
+            [PlayerClass.Assassin] = new SkillTree[] { SkillTree.AssassinTraps, SkillTree.AssassinShadowDisciplines, SkillTree.AssassinMartialArts },
+            [PlayerClass.Warlock] = new SkillTree[] { SkillTree.WarlockDemon, SkillTree.WarlockEldritch, SkillTree.WarlockChaos }
         };
 
         public static Dictionary<SkillTree, Skill[]> SkillTreeToSkillDict = new Dictionary<SkillTree, Skill[]>()
@@ -519,7 +599,10 @@ namespace MapAssist.Types
             [SkillTree.DruidElemental] = new Skill[] { Skill.Firestorm, Skill.MoltenBoulder, Skill.ArcticBlast, Skill.CycloneArmor, Skill.Fissure, Skill.Twister, Skill.Volcano, Skill.Tornado, Skill.Hurricane, Skill.Armageddon },
             [SkillTree.AssassinTraps] = new Skill[] { Skill.FireBlast, Skill.ShockWeb, Skill.BladeSentinel, Skill.ChargedBoltSentry, Skill.WakeOfFire, Skill.BladeFury, Skill.LightningSentry, Skill.WakeOfInferno, Skill.DeathSentry, Skill.BladeShield },
             [SkillTree.AssassinShadowDisciplines] = new Skill[] { Skill.ClawMastery, Skill.PsychicHammer, Skill.BurstOfSpeed, Skill.CloakOfShadows, Skill.WeaponBlock, Skill.Fade, Skill.ShadowWarrior, Skill.MindBlast, Skill.Venom, Skill.ShadowMaster },
-            [SkillTree.AssassinMartialArts] = new Skill[] { Skill.TigerStrike, Skill.DragonTalon, Skill.FistsOfFire, Skill.DragonClaw, Skill.CobraStrike, Skill.ClawsOfThunder, Skill.BladesOfIce, Skill.DragonTail, Skill.DragonFlight, Skill.PhoenixStrike }
+            [SkillTree.AssassinMartialArts] = new Skill[] { Skill.TigerStrike, Skill.DragonTalon, Skill.FistsOfFire, Skill.DragonClaw, Skill.CobraStrike, Skill.ClawsOfThunder, Skill.BladesOfIce, Skill.DragonTail, Skill.DragonFlight, Skill.PhoenixStrike },
+            [SkillTree.WarlockDemon] = new Skill[] { Skill.SummonGoatman, Skill.DemonicMastery, Skill.DeathMark, Skill.SummonTainted, Skill.SummonDefiler, Skill.BloodOath, Skill.Engorge, Skill.BloodBoil, Skill.Consume, Skill.BindDemon },
+            [SkillTree.WarlockEldritch] = new Skill[] { Skill.Levitate, Skill.EldritchBlast, Skill.HexBane, Skill.HexSiphon, Skill.PsychicWard, Skill.EchoingStrike, Skill.HexPurge, Skill.BladeWarp, Skill.Cleave, Skill.MirroredBlades },
+            [SkillTree.WarlockChaos] = new Skill[] { Skill.SigilLethargy, Skill.RingOfFire, Skill.MiasmaBolt, Skill.SigilRancor, Skill.EnhancedEntropy, Skill.FlameWave, Skill.MiasmaChains, Skill.SigilDeath, Skill.Apocalypse, Skill.Abyss }
         };
 
         public static string Name(this SkillTree skillTree)
